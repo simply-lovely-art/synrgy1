@@ -1,22 +1,28 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { BleClient, BleDevice } from '@capacitor-community/bluetooth-le';
 import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonButton,
-  IonList, IonListHeader, IonItem, IonLabel,
+  IonItem, IonLabel,
   IonCard, IonCardHeader, IonCardTitle, IonCardContent,
-  IonIcon, IonBadge, IonChip
+  IonIcon, IonBadge, IonGrid, IonRow, IonCol
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { bluetoothOutline, closeCircleOutline } from 'ionicons/icons';
 
 const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-const CHARACTERISTIC_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const CHAR_SENSOR1_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const CHAR_SENSOR2_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a9';
 
-export interface ConnectedDevice {
-  device: BleDevice;
-  receivedData: string;
-  log: string[];
+export interface SensorData {
+  ax: number;
+  ay: number;
+  az: number;
+  gx: number;
+  gy: number;
+  gz: number;
 }
+
+const EMPTY_SENSOR: SensorData = { ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 0 };
 
 @Component({
   selector: 'app-home',
@@ -24,13 +30,17 @@ export interface ConnectedDevice {
   styleUrls: ['home.page.scss'],
   imports: [
     IonHeader, IonToolbar, IonTitle, IonContent, IonButton,
-    IonList, IonListHeader, IonItem, IonLabel,
+    IonItem, IonLabel,
     IonCard, IonCardHeader, IonCardTitle, IonCardContent,
-    IonIcon, IonBadge, IonChip,
+    IonIcon, IonBadge, IonGrid, IonRow, IonCol,
   ],
 })
 export class HomePage {
-  connectedDevices: Map<string, ConnectedDevice> = new Map();
+  isConnected = false;
+  connectedDevice: BleDevice | null = null;
+
+  sensor1: SensorData = { ...EMPTY_SENSOR };
+  sensor2: SensorData = { ...EMPTY_SENSOR };
 
   constructor(private cdr: ChangeDetectorRef) {
     addIcons({ bluetoothOutline, closeCircleOutline });
@@ -40,89 +50,87 @@ export class HomePage {
     await BleClient.initialize();
   }
 
-  get connectedDevicesList(): ConnectedDevice[] {
-    return Array.from(this.connectedDevices.values());
+  // Parse CSV "ax,ay,az,gx,gy,gz" into SensorData
+  private parseSensorData(raw: string): SensorData {
+    const parts = raw.split(',').map(Number);
+    return {
+      ax: parts[0] ?? 0,
+      ay: parts[1] ?? 0,
+      az: parts[2] ?? 0,
+      gx: parts[3] ?? 0,
+      gy: parts[4] ?? 0,
+      gz: parts[5] ?? 0,
+    };
   }
 
-  get canAddMore(): boolean {
-    return this.connectedDevices.size < 2;
-  }
-
-  async addDevice() {
+  async connect() {
     try {
       const device = await BleClient.requestDevice({
         services: [SERVICE_UUID],
       });
 
-      // Don't add the same device twice
-      if (this.connectedDevices.has(device.deviceId)) {
-        console.warn('Device already connected:', device.name);
-        return;
-      }
-
-      await this.connectDevice(device);
-    } catch (error) {
-      console.error('Scan/connect error:', error);
-    }
-  }
-
-  private async connectDevice(device: BleDevice) {
-    try {
-      await BleClient.connect(device.deviceId, (disconnectedId) => {
-        console.log('Disconnected:', disconnectedId);
-        this.connectedDevices.delete(disconnectedId);
+      await BleClient.connect(device.deviceId, () => {
+        console.log('Disconnected from', device.name);
+        this.isConnected = false;
+        this.connectedDevice = null;
+        this.sensor1 = { ...EMPTY_SENSOR };
+        this.sensor2 = { ...EMPTY_SENSOR };
         this.cdr.markForCheck();
       });
 
-      const entry: ConnectedDevice = {
-        device,
-        receivedData: 'Очікування даних...',
-        log: [],
-      };
-      this.connectedDevices.set(device.deviceId, entry);
+      this.connectedDevice = device;
+      this.isConnected = true;
       this.cdr.markForCheck();
 
-      // Subscribe to notifications from this device
+      // Subscribe to Sensor 1 notifications
       await BleClient.startNotifications(
         device.deviceId,
         SERVICE_UUID,
-        CHARACTERISTIC_UUID,
+        CHAR_SENSOR1_UUID,
         (value) => {
           const text = new TextDecoder().decode(value);
-          const existing = this.connectedDevices.get(device.deviceId);
-          if (existing) {
-            existing.receivedData = text;
-            existing.log.push(`[${new Date().toLocaleTimeString()}] ${text}`);
-            // Keep only last 50 log entries
-            if (existing.log.length > 50) {
-              existing.log = existing.log.slice(-50);
-            }
-            this.cdr.markForCheck();
-          }
+          this.sensor1 = this.parseSensorData(text);
+          this.cdr.markForCheck();
         }
       );
 
-      console.log('Connected to:', device.name || device.deviceId);
+      // Subscribe to Sensor 2 notifications
+      await BleClient.startNotifications(
+        device.deviceId,
+        SERVICE_UUID,
+        CHAR_SENSOR2_UUID,
+        (value) => {
+          const text = new TextDecoder().decode(value);
+          this.sensor2 = this.parseSensorData(text);
+          this.cdr.markForCheck();
+        }
+      );
+
+      console.log('Connected and subscribed to both sensors');
     } catch (error) {
       console.error('Connection error:', error);
     }
   }
 
-  async disconnectDevice(deviceId: string) {
-    try {
-      await BleClient.stopNotifications(deviceId, SERVICE_UUID, CHARACTERISTIC_UUID);
-      await BleClient.disconnect(deviceId);
-    } catch (e) {
-      console.error('Disconnect error:', e);
+  async disconnect() {
+    if (this.connectedDevice) {
+      try {
+        await BleClient.stopNotifications(this.connectedDevice.deviceId, SERVICE_UUID, CHAR_SENSOR1_UUID);
+        await BleClient.stopNotifications(this.connectedDevice.deviceId, SERVICE_UUID, CHAR_SENSOR2_UUID);
+        await BleClient.disconnect(this.connectedDevice.deviceId);
+      } catch (e) {
+        console.error('Disconnect error:', e);
+      }
+      this.isConnected = false;
+      this.connectedDevice = null;
+      this.sensor1 = { ...EMPTY_SENSOR };
+      this.sensor2 = { ...EMPTY_SENSOR };
+      this.cdr.markForCheck();
     }
-    this.connectedDevices.delete(deviceId);
-    this.cdr.markForCheck();
   }
 
-  async disconnectAll() {
-    const ids = Array.from(this.connectedDevices.keys());
-    for (const id of ids) {
-      await this.disconnectDevice(id);
-    }
+  // Helper for template: format number to 2 decimal places
+  fmt(val: number): string {
+    return val.toFixed(2);
   }
 }

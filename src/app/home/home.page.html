@@ -1,77 +1,152 @@
 <ion-header>
   <ion-toolbar color="primary">
-    <ion-title>ESP32 BLE Monitor</ion-title>
+    <ion-title>IMU Sensor Monitor</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
 
-  <!-- Action buttons -->
-  <div class="actions">
-    @if (canAddMore) {
-      <ion-button expand="block" (click)="addDevice()">
-        <ion-icon name="bluetooth-outline" slot="start"></ion-icon>
-        Підключити пристрій ({{ connectedDevices.size }}/2)
+  <!-- Connection controls -->
+  @if (!isConnected) {
+    <ion-button expand="block" (click)="connect()">
+      <ion-icon name="bluetooth-outline" slot="start"></ion-icon>
+      Підключити ESP32
+    </ion-button>
+  } @else {
+    <div class="connection-bar">
+      <ion-badge color="success">ПІДКЛЮЧЕНО</ion-badge>
+      <span class="device-name">{{ connectedDevice?.name || 'Unknown' }}</span>
+      <ion-button fill="clear" color="danger" size="small" (click)="disconnect()">
+        <ion-icon name="close-circle-outline" slot="icon-only"></ion-icon>
       </ion-button>
-    } @else {
-      <ion-button expand="block" disabled="true" color="medium">
-        Максимум 2 пристрої підключено
-      </ion-button>
-    }
-
-    @if (connectedDevices.size > 0) {
-      <ion-button expand="block" color="danger" fill="outline" (click)="disconnectAll()" class="ion-margin-top">
-        Відключити всі
-      </ion-button>
-    }
-  </div>
-
-  <!-- No devices connected -->
-  @if (connectedDevices.size === 0) {
-    <div class="empty-state ion-text-center ion-margin-top">
-      <ion-icon name="bluetooth-outline" class="empty-icon"></ion-icon>
-      <h2>Немає підключених пристроїв</h2>
-      <p>Натисніть кнопку вище, щоб підключити ESP32</p>
     </div>
   }
 
-  <!-- Connected devices -->
-  <div class="devices-grid">
-    @for (entry of connectedDevicesList; track entry.device.deviceId) {
-      <ion-card class="device-card">
-        <ion-card-header>
-          <div class="card-header-row">
-            <div>
-              <ion-badge color="success">ОНЛАЙН</ion-badge>
-              <ion-card-title>{{ entry.device.name || 'Unknown' }}</ion-card-title>
-              <p class="device-id">{{ entry.device.deviceId }}</p>
-            </div>
-            <ion-button fill="clear" color="danger" (click)="disconnectDevice(entry.device.deviceId)">
-              <ion-icon name="close-circle-outline" slot="icon-only"></ion-icon>
-            </ion-button>
-          </div>
-        </ion-card-header>
+  @if (isConnected) {
+    <!-- Sensor 1 Card -->
+    <ion-card class="sensor-card">
+      <ion-card-header>
+        <ion-card-title>
+          <ion-badge color="tertiary" class="sensor-badge">1</ion-badge>
+          Датчик 1 (0x68)
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="data-section">
+          <div class="section-title">Акселерометр (g)</div>
+          <ion-grid>
+            <ion-row>
+              <ion-col>
+                <div class="axis-value axis-x">
+                  <span class="axis-label">X</span>
+                  <span class="axis-num">{{ fmt(sensor1.ax) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-y">
+                  <span class="axis-label">Y</span>
+                  <span class="axis-num">{{ fmt(sensor1.ay) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-z">
+                  <span class="axis-label">Z</span>
+                  <span class="axis-num">{{ fmt(sensor1.az) }}</span>
+                </div>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </div>
 
-        <ion-card-content>
-          <!-- Current value -->
-          <div class="current-value">
-            <span class="label">Поточне значення:</span>
-            <span class="value">{{ entry.receivedData }}</span>
-          </div>
+        <div class="data-section">
+          <div class="section-title">Гіроскоп (°/s)</div>
+          <ion-grid>
+            <ion-row>
+              <ion-col>
+                <div class="axis-value axis-x">
+                  <span class="axis-label">X</span>
+                  <span class="axis-num">{{ fmt(sensor1.gx) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-y">
+                  <span class="axis-label">Y</span>
+                  <span class="axis-num">{{ fmt(sensor1.gy) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-z">
+                  <span class="axis-label">Z</span>
+                  <span class="axis-num">{{ fmt(sensor1.gz) }}</span>
+                </div>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </div>
+      </ion-card-content>
+    </ion-card>
 
-          <!-- Data log -->
-          <div class="log-section">
-            <span class="label">Лог даних:</span>
-            <div class="log-container">
-              @for (msg of entry.log; track $index) {
-                <div class="log-entry">{{ msg }}</div>
-              } @empty {
-                <div class="log-entry log-empty">Очікування даних...</div>
-              }
-            </div>
-          </div>
-        </ion-card-content>
-      </ion-card>
-    }
-  </div>
+    <!-- Sensor 2 Card -->
+    <ion-card class="sensor-card">
+      <ion-card-header>
+        <ion-card-title>
+          <ion-badge color="secondary" class="sensor-badge">2</ion-badge>
+          Датчик 2 (0x69)
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="data-section">
+          <div class="section-title">Акселерометр (g)</div>
+          <ion-grid>
+            <ion-row>
+              <ion-col>
+                <div class="axis-value axis-x">
+                  <span class="axis-label">X</span>
+                  <span class="axis-num">{{ fmt(sensor2.ax) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-y">
+                  <span class="axis-label">Y</span>
+                  <span class="axis-num">{{ fmt(sensor2.ay) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-z">
+                  <span class="axis-label">Z</span>
+                  <span class="axis-num">{{ fmt(sensor2.az) }}</span>
+                </div>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </div>
+
+        <div class="data-section">
+          <div class="section-title">Гіроскоп (°/s)</div>
+          <ion-grid>
+            <ion-row>
+              <ion-col>
+                <div class="axis-value axis-x">
+                  <span class="axis-label">X</span>
+                  <span class="axis-num">{{ fmt(sensor2.gx) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-y">
+                  <span class="axis-label">Y</span>
+                  <span class="axis-num">{{ fmt(sensor2.gy) }}</span>
+                </div>
+              </ion-col>
+              <ion-col>
+                <div class="axis-value axis-z">
+                  <span class="axis-label">Z</span>
+                  <span class="axis-num">{{ fmt(sensor2.gz) }}</span>
+                </div>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  }
 </ion-content>
