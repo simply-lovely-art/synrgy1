@@ -1,56 +1,111 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-title>ARM Tracker</ion-title>
-    <ion-button slot="end" fill="clear" color="light"
-      (click)="isConnected ? disconnect() : connect()">
-      <ion-icon name="bluetooth-outline" slot="start"></ion-icon>
-      {{ isConnected ? 'Відключити' : 'Підключити' }}
-    </ion-button>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [scrollY]="false">
+<ion-content [scrollY]="true">
   <!-- 3D Canvas -->
   <div class="canvas-wrapper">
     <canvas #armCanvas></canvas>
 
-    <!-- Elbow angle overlay -->
-    <div class="angle-overlay">
-      <div class="angle-value">{{ elbowAngle }}°</div>
-      <div class="angle-label">Кут згинання ліктя</div>
+    <!-- Left angle overlay -->
+    <div class="angle-overlay angle-left">
+      <div class="angle-value left-color">{{ left.elbowAngle }}°</div>
+      <div class="angle-label">Лівий лікоть</div>
     </div>
 
-    <!-- Connection badge -->
-    @if (!isConnected) {
-      <div class="status-overlay">
-        <ion-badge color="medium">НЕ ПІДКЛЮЧЕНО</ion-badge>
-      </div>
-    } @else {
-      <div class="status-overlay">
-        <ion-badge color="success">{{ connectedDevice?.name || 'ESP32' }}</ion-badge>
-      </div>
-    }
+    <!-- Right angle overlay -->
+    <div class="angle-overlay angle-right">
+      <div class="angle-value right-color">{{ right.elbowAngle }}°</div>
+      <div class="angle-label">Правий лікоть</div>
+    </div>
+
+    <!-- Connection badges -->
+    <div class="status-overlay">
+      @if (!left.connected && !right.connected) {
+        <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
+      }
+    </div>
+  </div>
+
+  <!-- Connection buttons -->
+  <div class="connect-row">
+    <ion-button
+      [color]="left.connected ? 'success' : 'primary'"
+      expand="block"
+      class="connect-btn"
+      (click)="left.connected ? disconnectLeft() : connectLeft()">
+      <ion-icon name="hand-left-outline" slot="start"></ion-icon>
+      @if (left.connected) {
+        {{ left.device?.name || 'LEFT' }} ✓
+      } @else {
+        Ліва рука
+      }
+    </ion-button>
+
+    <ion-button
+      [color]="right.connected ? 'success' : 'tertiary'"
+      expand="block"
+      class="connect-btn"
+      (click)="right.connected ? disconnectRight() : connectRight()">
+      <ion-icon name="hand-right-outline" slot="start"></ion-icon>
+      @if (right.connected) {
+        {{ right.device?.name || 'RIGHT' }} ✓
+      } @else {
+        Права рука
+      }
+    </ion-button>
   </div>
 
   <!-- Sensor data panels -->
-  <div class="sensor-panels">
-    <ion-card class="sensor-panel panel-upper">
+  <div class="sensor-grid">
+    <!-- LEFT ARM sensors -->
+    <ion-card class="sensor-panel panel-left-forearm">
       <ion-card-content>
-        <div class="panel-title">Плече (Датчик 2)</div>
+        <div class="panel-title">Ліве передпліччя</div>
+        <div class="panel-subtitle">Датчик 2</div>
         <div class="axis-row">
-          <span class="ax">X {{ fmt(sensor2.ax) }}</span>
-          <span class="ay">Y {{ fmt(sensor2.ay) }}</span>
-          <span class="az">Z {{ fmt(sensor2.az) }}</span>
+          <span class="ax">X {{ fmt(left.forearm.ax) }}</span>
+          <span class="ay">Y {{ fmt(left.forearm.ay) }}</span>
+          <span class="az">Z {{ fmt(left.forearm.az) }}</span>
         </div>
       </ion-card-content>
     </ion-card>
-    <ion-card class="sensor-panel panel-fore">
+
+    <ion-card class="sensor-panel panel-left-wrist">
       <ion-card-content>
-        <div class="panel-title">Передпліччя (Датчик 1)</div>
+        <div class="panel-title">Ліве зап'ястя</div>
+        <div class="panel-subtitle">Датчик 1</div>
         <div class="axis-row">
-          <span class="ax">X {{ fmt(sensor1.ax) }}</span>
-          <span class="ay">Y {{ fmt(sensor1.ay) }}</span>
-          <span class="az">Z {{ fmt(sensor1.az) }}</span>
+          <span class="ax">X {{ fmt(left.wrist.ax) }}</span>
+          <span class="ay">Y {{ fmt(left.wrist.ay) }}</span>
+          <span class="az">Z {{ fmt(left.wrist.az) }}</span>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- RIGHT ARM sensors -->
+    <ion-card class="sensor-panel panel-right-forearm">
+      <ion-card-content>
+        <div class="panel-title">Праве передпліччя</div>
+        <div class="panel-subtitle">Датчик 2</div>
+        <div class="axis-row">
+          <span class="ax">X {{ fmt(right.forearm.ax) }}</span>
+          <span class="ay">Y {{ fmt(right.forearm.ay) }}</span>
+          <span class="az">Z {{ fmt(right.forearm.az) }}</span>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="sensor-panel panel-right-wrist">
+      <ion-card-content>
+        <div class="panel-title">Праве зап'ястя</div>
+        <div class="panel-subtitle">Датчик 1</div>
+        <div class="axis-row">
+          <span class="ax">X {{ fmt(right.wrist.ax) }}</span>
+          <span class="ay">Y {{ fmt(right.wrist.ay) }}</span>
+          <span class="az">Z {{ fmt(right.wrist.az) }}</span>
         </div>
       </ion-card-content>
     </ion-card>

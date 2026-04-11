@@ -5,15 +5,41 @@ import {
   IonCard, IonCardContent, IonIcon, IonBadge
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { bluetoothOutline, closeCircleOutline } from 'ionicons/icons';
+import { bluetoothOutline, closeCircleOutline, handLeftOutline, handRightOutline } from 'ionicons/icons';
 import * as THREE from 'three';
 
-const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-const CHAR_SENSOR1_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
-const CHAR_SENSOR2_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a9';
+// ── BLE UUIDs ─────────────────────────────────────────────
+// Left hand device
+const LEFT_SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const LEFT_CHAR_SENSOR1_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const LEFT_CHAR_SENSOR2_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a9';
 
+// Right hand device
+const RIGHT_SERVICE_UUID = '6fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const RIGHT_CHAR_SENSOR1_UUID = 'deb5483e-36e1-4688-b7f5-ea07361b26a8';
+const RIGHT_CHAR_SENSOR2_UUID = 'deb5483e-36e1-4688-b7f5-ea07361b26a9';
+
+// ── Types ─────────────────────────────────────────────────
 interface SensorData { ax: number; ay: number; az: number; gx: number; gy: number; gz: number; }
 const ZERO_SENSOR: SensorData = { ax: 0, ay: 0, az: -1, gx: 0, gy: 0, gz: 0 };
+
+interface ArmState {
+  device: BleDevice | null;
+  connected: boolean;
+  wrist: SensorData;    // sensor1 — wrist
+  forearm: SensorData;  // sensor2 — forearm
+  elbowAngle: number;
+}
+
+function newArmState(): ArmState {
+  return {
+    device: null,
+    connected: false,
+    wrist: { ...ZERO_SENSOR },
+    forearm: { ...ZERO_SENSOR },
+    elbowAngle: 0,
+  };
+}
 
 @Component({
   selector: 'app-home',
@@ -24,25 +50,24 @@ const ZERO_SENSOR: SensorData = { ax: 0, ay: 0, az: -1, gx: 0, gy: 0, gz: 0 };
 export class HomePage implements AfterViewInit, OnDestroy {
   @ViewChild('armCanvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
-  // State
-  isConnected = false;
-  connectedDevice: BleDevice | null = null;
-  sensor1: SensorData = { ...ZERO_SENSOR }; // forearm (wrist)
-  sensor2: SensorData = { ...ZERO_SENSOR }; // upper arm
-  elbowAngle = 0;
+  // State per arm
+  left: ArmState = newArmState();
+  right: ArmState = newArmState();
 
-  // Three.js
+  // Three.js internals
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private renderer!: THREE.WebGLRenderer;
-  private upperArmGroup!: THREE.Group;
-  private forearmGroup!: THREE.Group;
-  private targetUpperQ = new THREE.Quaternion();
-  private targetForearmLocalQ = new THREE.Quaternion();
   private animId = 0;
 
+  // Arm groups
+  private leftUpperGroup!: THREE.Group;
+  private leftForearmGroup!: THREE.Group;
+  private rightUpperGroup!: THREE.Group;
+  private rightForearmGroup!: THREE.Group;
+
   constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {
-    addIcons({ bluetoothOutline, closeCircleOutline });
+    addIcons({ bluetoothOutline, closeCircleOutline, handLeftOutline, handRightOutline });
   }
 
   async ionViewWillEnter() {
@@ -61,7 +86,9 @@ export class HomePage implements AfterViewInit, OnDestroy {
     this.renderer?.dispose();
   }
 
-  // ── Three.js Setup ──────────────────────────────────────
+  // ═══════════════════════════════════════════════════════
+  // Three.js Scene
+  // ═══════════════════════════════════════════════════════
   private initScene() {
     const canvas = this.canvasRef.nativeElement;
     const container = canvas.parentElement!;
@@ -69,107 +96,207 @@ export class HomePage implements AfterViewInit, OnDestroy {
     const h = container.clientHeight;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x1a1a2e);
+    this.scene.background = new THREE.Color(0x0f0f1a);
 
-    this.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 100);
-    this.camera.position.set(4, 3, 6);
+    this.camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
+    this.camera.position.set(0, 1.5, 9);
     this.camera.lookAt(0, 0, 0);
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+
+    // Handle resize
+    const ro = new ResizeObserver(() => {
+      const nw = container.clientWidth;
+      const nh = container.clientHeight;
+      if (nw > 0 && nh > 0) {
+        this.camera.aspect = nw / nh;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(nw, nh);
+      }
+    });
+    ro.observe(container);
 
     // Lights
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.5));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
+    dirLight.castShadow = true;
     this.scene.add(dirLight);
 
-    // Grid
-    const grid = new THREE.GridHelper(8, 8, 0x3a3a5c, 0x2a2a4a);
-    grid.position.y = -3;
+    const backLight = new THREE.DirectionalLight(0x6688cc, 0.3);
+    backLight.position.set(-5, 5, -5);
+    this.scene.add(backLight);
+
+    // Ground grid
+    const grid = new THREE.GridHelper(12, 12, 0x252540, 0x1a1a30);
+    grid.position.y = -4;
     this.scene.add(grid);
 
-    this.buildArmModel();
+    // Build body + arms
+    this.buildBody();
   }
 
-  private buildArmModel() {
-    const upperLen = 2.5;
-    const foreLen = 2.2;
-    const jR = 0.13; // joint sphere radius
+  private buildBody() {
+    const bodyGroup = new THREE.Group();
 
-    // Shoulder (fixed)
-    const shoulderMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(jR), shoulderMat);
-    shoulder.position.set(0, 2, 0);
-    this.scene.add(shoulder);
+    // ── Torso ──
+    const torsoMat = new THREE.MeshStandardMaterial({ color: 0x3a3a5c, roughness: 0.5, metalness: 0.1 });
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 3.0, 1.0, 1, 1, 1),
+      torsoMat
+    );
+    torso.position.y = 0;
+    // Round the torso edges slightly
+    torso.geometry.translate(0, 0, 0);
+    bodyGroup.add(torso);
 
-    // Upper arm group (pivot at shoulder)
-    this.upperArmGroup = new THREE.Group();
-    this.upperArmGroup.position.set(0, 2, 0);
+    // ── Neck ──
+    const neckMat = new THREE.MeshStandardMaterial({ color: 0x4a4a6c, roughness: 0.5 });
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.4, 12), neckMat);
+    neck.position.y = 1.7;
+    bodyGroup.add(neck);
 
-    const upperMat = new THREE.MeshStandardMaterial({ color: 0x42a5f5, roughness: 0.4 });
+    // ── Head ──
+    const headMat = new THREE.MeshStandardMaterial({ color: 0x4a4a6c, roughness: 0.4 });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16), headMat);
+    head.position.y = 2.3;
+    bodyGroup.add(head);
+
+    // ── Shoulder joints ──
+    const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x5a5a7c, roughness: 0.3, metalness: 0.2 });
+    const shoulderRadius = 0.18;
+    const shoulderY = 1.2;
+    const shoulderX = 1.3; // distance from center to shoulder
+
+    const leftShoulder = new THREE.Mesh(new THREE.SphereGeometry(shoulderRadius, 12, 12), shoulderMat);
+    leftShoulder.position.set(-shoulderX, shoulderY, 0);
+    bodyGroup.add(leftShoulder);
+
+    const rightShoulder = new THREE.Mesh(new THREE.SphereGeometry(shoulderRadius, 12, 12), shoulderMat);
+    rightShoulder.position.set(shoulderX, shoulderY, 0);
+    bodyGroup.add(rightShoulder);
+
+    this.scene.add(bodyGroup);
+
+    // ── Build arms ──
+    const upperLen = 2.2;
+    const foreLen = 2.0;
+    const jointR = 0.14;
+
+    // LEFT ARM (blues/cyans)
+    this.leftUpperGroup = new THREE.Group();
+    this.leftUpperGroup.position.set(-shoulderX, shoulderY, 0);
+    this.buildArmSegments(
+      this.leftUpperGroup,
+      upperLen, foreLen, jointR,
+      0x42a5f5, // upper arm color (blue)
+      0x29b6f6, // forearm color (light blue)
+      0xff9800, // elbow color (orange)
+      'left'
+    );
+    this.scene.add(this.leftUpperGroup);
+
+    // RIGHT ARM (oranges/warm tones)
+    this.rightUpperGroup = new THREE.Group();
+    this.rightUpperGroup.position.set(shoulderX, shoulderY, 0);
+    this.buildArmSegments(
+      this.rightUpperGroup,
+      upperLen, foreLen, jointR,
+      0xef6c00, // upper arm color (orange)
+      0xffa726, // forearm color (light orange)
+      0x42a5f5, // elbow color (blue)
+      'right'
+    );
+    this.scene.add(this.rightUpperGroup);
+  }
+
+  private buildArmSegments(
+    upperGroup: THREE.Group,
+    upperLen: number, foreLen: number, jointR: number,
+    upperColor: number, foreColor: number, elbowColor: number,
+    side: 'left' | 'right'
+  ) {
+    // Upper arm cylinder
+    const upperMat = new THREE.MeshStandardMaterial({ color: upperColor, roughness: 0.4, metalness: 0.1 });
     const upperMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, upperLen, 12), upperMat);
     upperMesh.position.y = -upperLen / 2;
-    this.upperArmGroup.add(upperMesh);
+    upperGroup.add(upperMesh);
 
-    // Elbow sphere
-    const elbowMat = new THREE.MeshStandardMaterial({ color: 0xff9800, roughness: 0.3 });
-    const elbow = new THREE.Mesh(new THREE.SphereGeometry(jR + 0.02), elbowMat);
+    // Elbow joint sphere
+    const elbowMat = new THREE.MeshStandardMaterial({ color: elbowColor, roughness: 0.3, metalness: 0.2 });
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(jointR + 0.02, 12, 12), elbowMat);
     elbow.position.y = -upperLen;
-    this.upperArmGroup.add(elbow);
+    upperGroup.add(elbow);
 
-    // Forearm group (pivot at elbow, child of upper arm)
-    this.forearmGroup = new THREE.Group();
-    this.forearmGroup.position.y = -upperLen;
+    // Forearm group (pivot at elbow)
+    const forearmGroup = new THREE.Group();
+    forearmGroup.position.y = -upperLen;
 
-    const foreMat = new THREE.MeshStandardMaterial({ color: 0x66bb6a, roughness: 0.4 });
+    const foreMat = new THREE.MeshStandardMaterial({ color: foreColor, roughness: 0.4, metalness: 0.1 });
     const foreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, foreLen, 12), foreMat);
     foreMesh.position.y = -foreLen / 2;
-    this.forearmGroup.add(foreMesh);
+    forearmGroup.add(foreMesh);
 
     // Wrist sphere
-    const wristMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
-    const wrist = new THREE.Mesh(new THREE.SphereGeometry(jR - 0.02), wristMat);
+    const wristMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.3 });
+    const wrist = new THREE.Mesh(new THREE.SphereGeometry(jointR - 0.02, 10, 10), wristMat);
     wrist.position.y = -foreLen;
-    this.forearmGroup.add(wrist);
+    forearmGroup.add(wrist);
 
-    this.upperArmGroup.add(this.forearmGroup);
-    this.scene.add(this.upperArmGroup);
+    // Hand (small box)
+    const handMat = new THREE.MeshStandardMaterial({ color: 0x6a6a8c, roughness: 0.5 });
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.1), handMat);
+    hand.position.y = -foreLen - 0.2;
+    forearmGroup.add(hand);
+
+    upperGroup.add(forearmGroup);
+
+    // Store references
+    if (side === 'left') {
+      this.leftForearmGroup = forearmGroup;
+    } else {
+      this.rightForearmGroup = forearmGroup;
+    }
   }
 
-  // ── Animation Loop ──────────────────────────────────────
+  // ═══════════════════════════════════════════════════════
+  // Animation Loop
+  // ═══════════════════════════════════════════════════════
   private animate() {
     this.animId = requestAnimationFrame(() => this.animate());
-    this.updateArm();
+    this.updateArm(this.left, this.leftUpperGroup, this.leftForearmGroup);
+    this.updateArm(this.right, this.rightUpperGroup, this.rightForearmGroup);
     this.renderer.render(this.scene, this.camera);
   }
 
-  private updateArm() {
-    // Compute target quaternions from sensor data
-    const q2 = this.quatFromAccel(this.sensor2); // upper arm absolute
-    const q1 = this.quatFromAccel(this.sensor1); // forearm absolute
+  private updateArm(arm: ArmState, upperGroup: THREE.Group, forearmGroup: THREE.Group) {
+    if (!upperGroup || !forearmGroup) return;
 
-    // Forearm local = inverse(upperArm) × forearm
-    const q2Inv = q2.clone().invert();
-    const qLocal = q2Inv.multiply(q1);
+    // Compute target quaternions from sensor data
+    const qForearm = this.quatFromAccel(arm.forearm);  // forearm/upper-arm absolute
+    const qWrist = this.quatFromAccel(arm.wrist);      // wrist absolute
+
+    // Forearm local = inverse(forearm) × wrist
+    const qForearmInv = qForearm.clone().invert();
+    const qLocal = qForearmInv.multiply(qWrist);
 
     // Smooth interpolation (slerp)
-    this.upperArmGroup.quaternion.slerp(q2, 0.2);
-    this.forearmGroup.quaternion.slerp(qLocal, 0.2);
+    upperGroup.quaternion.slerp(qForearm, 0.2);
+    forearmGroup.quaternion.slerp(qLocal, 0.2);
 
     // Elbow angle (angle between gravity vectors)
-    const v1 = new THREE.Vector3(this.sensor1.ax, this.sensor1.ay, this.sensor1.az).normalize();
-    const v2 = new THREE.Vector3(this.sensor2.ax, this.sensor2.ay, this.sensor2.az).normalize();
+    const v1 = new THREE.Vector3(arm.wrist.ax, arm.wrist.ay, arm.wrist.az).normalize();
+    const v2 = new THREE.Vector3(arm.forearm.ax, arm.forearm.ay, arm.forearm.az).normalize();
     const raw = THREE.MathUtils.radToDeg(v1.angleTo(v2));
-    this.elbowAngle = Math.round(raw);
+    arm.elbowAngle = Math.round(raw);
     this.cdr.markForCheck();
   }
 
   /**
    * Compute orientation quaternion from accelerometer data.
-   * Maps measured gravity to arm tilt. Assumes sensor mounted flat on arm.
-   * Adjust the `ref` vector if your sensor is oriented differently.
    */
   private quatFromAccel(s: SensorData): THREE.Quaternion {
     const g = new THREE.Vector3(s.ax, s.ay, s.az);
@@ -180,51 +307,91 @@ export class HomePage implements AfterViewInit, OnDestroy {
     return new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, 0, pitch, 'XYZ'));
   }
 
-  // ── BLE ─────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════
+  // BLE — Generic helpers
+  // ═══════════════════════════════════════════════════════
   private parseSensor(raw: string): SensorData {
     const p = raw.split(',').map(Number);
     return { ax: p[0] ?? 0, ay: p[1] ?? 0, az: p[2] ?? 0, gx: p[3] ?? 0, gy: p[4] ?? 0, gz: p[5] ?? 0 };
   }
 
-  async connect() {
-    try {
-      const device = await BleClient.requestDevice({ services: [SERVICE_UUID] });
-      await BleClient.connect(device.deviceId, () => {
-        this.isConnected = false;
-        this.connectedDevice = null;
-        this.sensor1 = { ...ZERO_SENSOR };
-        this.sensor2 = { ...ZERO_SENSOR };
-        this.cdr.markForCheck();
-      });
-
-      this.connectedDevice = device;
-      this.isConnected = true;
-      this.cdr.markForCheck();
-
-      await BleClient.startNotifications(device.deviceId, SERVICE_UUID, CHAR_SENSOR1_UUID, (v) => {
-        this.sensor1 = this.parseSensor(new TextDecoder().decode(v));
-      });
-      await BleClient.startNotifications(device.deviceId, SERVICE_UUID, CHAR_SENSOR2_UUID, (v) => {
-        this.sensor2 = this.parseSensor(new TextDecoder().decode(v));
-      });
-    } catch (e) {
-      console.error('BLE error:', e);
-    }
-  }
-
-  async disconnect() {
-    if (!this.connectedDevice) return;
-    try {
-      await BleClient.stopNotifications(this.connectedDevice.deviceId, SERVICE_UUID, CHAR_SENSOR1_UUID);
-      await BleClient.stopNotifications(this.connectedDevice.deviceId, SERVICE_UUID, CHAR_SENSOR2_UUID);
-      await BleClient.disconnect(this.connectedDevice.deviceId);
-    } catch (e) { console.error(e); }
-    this.isConnected = false;
-    this.connectedDevice = null;
-    this.sensor1 = { ...ZERO_SENSOR };
-    this.sensor2 = { ...ZERO_SENSOR };
+  private resetArm(arm: ArmState) {
+    arm.device = null;
+    arm.connected = false;
+    arm.wrist = { ...ZERO_SENSOR };
+    arm.forearm = { ...ZERO_SENSOR };
+    arm.elbowAngle = 0;
     this.cdr.markForCheck();
   }
 
+  // ═══════════════════════════════════════════════════════
+  // BLE — Left Hand
+  // ═══════════════════════════════════════════════════════
+  async connectLeft() {
+    try {
+      const device = await BleClient.requestDevice({ services: [LEFT_SERVICE_UUID] });
+      await BleClient.connect(device.deviceId, () => this.resetArm(this.left));
+
+      this.left.device = device;
+      this.left.connected = true;
+      this.cdr.markForCheck();
+
+      await BleClient.startNotifications(device.deviceId, LEFT_SERVICE_UUID, LEFT_CHAR_SENSOR1_UUID, (v) => {
+        this.left.wrist = this.parseSensor(new TextDecoder().decode(v));
+      });
+      await BleClient.startNotifications(device.deviceId, LEFT_SERVICE_UUID, LEFT_CHAR_SENSOR2_UUID, (v) => {
+        this.left.forearm = this.parseSensor(new TextDecoder().decode(v));
+      });
+    } catch (e) {
+      console.error('BLE Left error:', e);
+    }
+  }
+
+  async disconnectLeft() {
+    if (!this.left.device) return;
+    try {
+      await BleClient.stopNotifications(this.left.device.deviceId, LEFT_SERVICE_UUID, LEFT_CHAR_SENSOR1_UUID);
+      await BleClient.stopNotifications(this.left.device.deviceId, LEFT_SERVICE_UUID, LEFT_CHAR_SENSOR2_UUID);
+      await BleClient.disconnect(this.left.device.deviceId);
+    } catch (e) { console.error(e); }
+    this.resetArm(this.left);
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // BLE — Right Hand
+  // ═══════════════════════════════════════════════════════
+  async connectRight() {
+    try {
+      const device = await BleClient.requestDevice({ services: [RIGHT_SERVICE_UUID] });
+      await BleClient.connect(device.deviceId, () => this.resetArm(this.right));
+
+      this.right.device = device;
+      this.right.connected = true;
+      this.cdr.markForCheck();
+
+      await BleClient.startNotifications(device.deviceId, RIGHT_SERVICE_UUID, RIGHT_CHAR_SENSOR1_UUID, (v) => {
+        this.right.wrist = this.parseSensor(new TextDecoder().decode(v));
+      });
+      await BleClient.startNotifications(device.deviceId, RIGHT_SERVICE_UUID, RIGHT_CHAR_SENSOR2_UUID, (v) => {
+        this.right.forearm = this.parseSensor(new TextDecoder().decode(v));
+      });
+    } catch (e) {
+      console.error('BLE Right error:', e);
+    }
+  }
+
+  async disconnectRight() {
+    if (!this.right.device) return;
+    try {
+      await BleClient.stopNotifications(this.right.device.deviceId, RIGHT_SERVICE_UUID, RIGHT_CHAR_SENSOR1_UUID);
+      await BleClient.stopNotifications(this.right.device.deviceId, RIGHT_SERVICE_UUID, RIGHT_CHAR_SENSOR2_UUID);
+      await BleClient.disconnect(this.right.device.deviceId);
+    } catch (e) { console.error(e); }
+    this.resetArm(this.right);
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // Helpers
+  // ═══════════════════════════════════════════════════════
   fmt(v: number): string { return v.toFixed(2); }
 }
