@@ -130,11 +130,11 @@ export class HomePage implements AfterViewInit, OnDestroy {
   }
 
   private performCalibration() {
-    this.left.wristCalib = this.quatFromAccel(this.left.wrist);
-    this.left.forearmCalib = this.quatFromAccel(this.left.forearm);
+    this.left.wristCalib = this.quatFromAccel(this.left.wrist, false);
+    this.left.forearmCalib = this.quatFromAccel(this.left.forearm, false);
 
-    this.right.wristCalib = this.quatFromAccel(this.right.wrist);
-    this.right.forearmCalib = this.quatFromAccel(this.right.forearm);
+    this.right.wristCalib = this.quatFromAccel(this.right.wrist, true);
+    this.right.forearmCalib = this.quatFromAccel(this.right.forearm, true);
 
     this.isCalibrating = false;
     this.cdr.markForCheck();
@@ -329,9 +329,11 @@ export class HomePage implements AfterViewInit, OnDestroy {
   private updateArm(arm: ArmState, upperGroup: THREE.Group, forearmGroup: THREE.Group) {
     if (!upperGroup || !forearmGroup) return;
 
-    // Compute target quaternions from sensor data
-    let qForearm = this.quatFromAccel(arm.forearm);  // forearm/upper-arm absolute
-    let qWrist = this.quatFromAccel(arm.wrist);      // wrist absolute
+    const isRight = (arm === this.right);
+
+    // Compute target quaternions from sensor data, mirroring roll for right arm
+    let qForearm = this.quatFromAccel(arm.forearm, isRight);  // forearm/upper-arm absolute
+    let qWrist = this.quatFromAccel(arm.wrist, isRight);      // wrist absolute
 
     // Apply calibration offset if available: Q_visual = Q_sensor * Q_calib^-1
     // This allows global rotations of the sensor to map cleanly to global rotations of the model.
@@ -416,7 +418,7 @@ export class HomePage implements AfterViewInit, OnDestroy {
   /**
    * Compute orientation quaternion from accelerometer data.
    */
-  private quatFromAccel(s: SensorData): THREE.Quaternion {
+  private quatFromAccel(s: SensorData, mirrorRoll: boolean = false): THREE.Quaternion {
     const g = new THREE.Vector3(s.ax, s.ay, s.az);
     if (g.length() < 0.01) return new THREE.Quaternion();
     g.normalize();
@@ -428,6 +430,10 @@ export class HomePage implements AfterViewInit, OnDestroy {
     let roll = 0;
     if (Math.sqrt(g.y * g.y + g.z * g.z) > 0.1) {
       roll = Math.atan2(g.y, g.z);
+    }
+
+    if (mirrorRoll) {
+      roll = -roll;
     }
 
     return new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, 0, pitch, 'XYZ'));
