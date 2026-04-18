@@ -5,7 +5,7 @@ import {
   IonCard, IonCardContent, IonIcon, IonBadge
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { bluetoothOutline, closeCircleOutline, handLeftOutline, handRightOutline } from 'ionicons/icons';
+import { bluetoothOutline, closeCircleOutline, handLeftOutline, handRightOutline, optionsOutline, warningOutline } from 'ionicons/icons';
 import * as THREE from 'three';
 
 // ── BLE UUIDs ─────────────────────────────────────────────
@@ -23,12 +23,23 @@ const RIGHT_CHAR_SENSOR2_UUID = 'deb5483e-36e1-4688-b7f5-ea07361b26a9';
 interface SensorData { ax: number; ay: number; az: number; gx: number; gy: number; gz: number; }
 const ZERO_SENSOR: SensorData = { ax: 0, ay: 0, az: -1, gx: 0, gy: 0, gz: 0 };
 
+type ExercisePhase = 'START' | 'CURLING' | 'EXTENDING';
+
+interface ExerciseState {
+  reps: number;
+  phase: ExercisePhase;
+  error: string | null;
+  peakAngle: number;
+}
+
 interface ArmState {
   device: BleDevice | null;
   connected: boolean;
   wrist: SensorData;    // sensor1 — wrist
   forearm: SensorData;  // sensor2 — forearm
   elbowAngle: number;
+  wristCalib: THREE.Quaternion | null;
+  forearmCalib: THREE.Quaternion | null;
 }
 
 function newArmState(): ArmState {
@@ -38,6 +49,8 @@ function newArmState(): ArmState {
     wrist: { ...ZERO_SENSOR },
     forearm: { ...ZERO_SENSOR },
     elbowAngle: 0,
+    wristCalib: null,
+    forearmCalib: null,
   };
 }
 
@@ -66,8 +79,19 @@ export class HomePage implements AfterViewInit, OnDestroy {
   private rightUpperGroup!: THREE.Group;
   private rightForearmGroup!: THREE.Group;
 
+  isCalibrating = false;
+  calibrationCountdown = 0;
+
+  // Exercise tracking - Biceps Curl (Right Arm)
+  bicepsRight: ExerciseState = {
+    reps: 0,
+    phase: 'START',
+    error: null,
+    peakAngle: 0
+  };
+
   constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {
-    addIcons({ bluetoothOutline, closeCircleOutline, handLeftOutline, handRightOutline });
+    addIcons({ bluetoothOutline, closeCircleOutline, handLeftOutline, handRightOutline, optionsOutline, warningOutline });
   }
 
   async ionViewWillEnter() {
@@ -84,6 +108,36 @@ export class HomePage implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     cancelAnimationFrame(this.animId);
     this.renderer?.dispose();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // Calibration
+  // ═══════════════════════════════════════════════════════
+  startCalibration() {
+    this.isCalibrating = true;
+    this.calibrationCountdown = 5;
+    this.cdr.markForCheck();
+
+    const interval = setInterval(() => {
+      this.calibrationCountdown--;
+      this.cdr.markForCheck();
+
+      if (this.calibrationCountdown <= 0) {
+        clearInterval(interval);
+        this.performCalibration();
+      }
+    }, 1000);
+  }
+
+  private performCalibration() {
+    this.left.wristCalib = this.quatFromAccel(this.left.wrist);
+    this.left.forearmCalib = this.quatFromAccel(this.left.forearm);
+
+    this.right.wristCalib = this.quatFromAccel(this.right.wrist);
+    this.right.forearmCalib = this.quatFromAccel(this.right.forearm);
+
+    this.isCalibrating = false;
+    this.cdr.markForCheck();
   }
 
   // ═══════════════════════════════════════════════════════
@@ -276,8 +330,17 @@ export class HomePage implements AfterViewInit, OnDestroy {
     if (!upperGroup || !forearmGroup) return;
 
     // Compute target quaternions from sensor data
-    const qForearm = this.quatFromAccel(arm.forearm);  // forearm/upper-arm absolute
-    const qWrist = this.quatFromAccel(arm.wrist);      // wrist absolute
+    let qForearm = this.quatFromAccel(arm.forearm);  // forearm/upper-arm absolute
+    let qWrist = this.quatFromAccel(arm.wrist);      // wrist absolute
+
+    // Apply calibration offset if available: Q_visual = Q_sensor * Q_calib^-1
+    // This allows global rotations of the sensor to map cleanly to global rotations of the model.
+    if (arm.forearmCalib) {
+      qForearm = qForearm.clone().multiply(arm.forearmCalib.clone().invert());
+    }
+    if (arm.wristCalib) {
+      qWrist = qWrist.clone().multiply(arm.wristCalib.clone().invert());
+    }
 
     // Forearm local = inverse(forearm) × wrist
     const qForearmInv = qForearm.clone().invert();
@@ -288,11 +351,66 @@ export class HomePage implements AfterViewInit, OnDestroy {
     forearmGroup.quaternion.slerp(qLocal, 0.2);
 
     // Elbow angle (angle between gravity vectors)
-    const v1 = new THREE.Vector3(arm.wrist.ax, arm.wrist.ay, arm.wrist.az).normalize();
-    const v2 = new THREE.Vector3(arm.forearm.ax, arm.forearm.ay, arm.forearm.az).normalize();
-    const raw = THREE.MathUtils.radToDeg(v1.angleTo(v2));
+    const v1 = new THREE.Vector3(0, -1, 0).applyQuaternion(qWrist);
+    const v2 = new THREE.Vector3(0, -1, 0).applyQuaternion(qForearm);
+    const raw = THREE.MathUtils.radToDeg(v2.angleTo(v1));
     arm.elbowAngle = Math.round(raw);
+
+    // Exercise tracking processing for Right Arm
+    if (arm === this.right) {
+      this.processBiceps(arm.elbowAngle);
+    }
+
     this.cdr.markForCheck();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // Exercise Tracking
+  // ═══════════════════════════════════════════════════════
+  private processBiceps(rawAngle: number) {
+    const state = this.bicepsRight;
+    const angle = rawAngle;
+
+    switch (state.phase) {
+      case 'START':
+        if (angle < 25) {
+          state.phase = 'CURLING';
+          state.error = null;
+          state.peakAngle = angle;
+        }
+        break;
+
+      case 'CURLING':
+        state.peakAngle = Math.max(state.peakAngle, angle);
+        if (angle >= 120) {
+          state.phase = 'EXTENDING';
+          state.error = null;
+        } else if (angle < 30 && state.peakAngle > 60) {
+          // Went back down early
+          state.error = 'Неповний діапазон: згинайте руку повністю!';
+          state.phase = 'START';
+        }
+        break;
+
+      case 'EXTENDING':
+        if (angle < 25) {
+          state.reps++;
+          state.phase = 'CURLING';
+          state.error = null;
+          state.peakAngle = angle;
+        }
+        // Staying in EXTENDING until fully straightened down to < 25
+        break;
+    }
+  }
+
+  getPhaseName(phase: string): string {
+    switch (phase) {
+      case 'START': return 'Опустіть руку повністю';
+      case 'CURLING': return 'Піднімайте вгору';
+      case 'EXTENDING': return 'Опускайте вниз';
+      default: return '';
+    }
   }
 
   /**
@@ -302,8 +420,16 @@ export class HomePage implements AfterViewInit, OnDestroy {
     const g = new THREE.Vector3(s.ax, s.ay, s.az);
     if (g.length() < 0.01) return new THREE.Quaternion();
     g.normalize();
+
     const pitch = Math.atan2(-g.x, Math.sqrt(g.y * g.y + g.z * g.z));
-    const roll = Math.atan2(g.y, g.z);
+
+    // Protect against Gimbal Lock near poles (when sensor X axis points straight down/up)
+    // where y and z components are just noise, causing roll to fluctuate wildly.
+    let roll = 0;
+    if (Math.sqrt(g.y * g.y + g.z * g.z) > 0.1) {
+      roll = Math.atan2(g.y, g.z);
+    }
+
     return new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, 0, pitch, 'XYZ'));
   }
 

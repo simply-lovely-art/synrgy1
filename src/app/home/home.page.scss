@@ -118,9 +118,17 @@
     font-weight: 600;
   }
 
-  .ax { color: #e53935; }
-  .ay { color: #43a047; }
-  .az { color: #1e88e5; }
+  .ax {
+    color: #e53935;
+  }
+
+  .ay {
+    color: #43a047;
+  }
+
+  .az {
+    color: #1e88e5;
+  }
 }
 
 // Color-coded borders
@@ -138,4 +146,139 @@
 
 .panel-right-wrist {
   border-top: 3px solid #ffa726;
+}
+
+// ── Calibration overlay ───────────────────────────────
+.calibrating-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 15, 26, 0.9);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  backdrop-filter: blur(8px);
+
+  .calibrating-content {
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 15px;
+      color: #aaa;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .countdown {
+      font-size: 80px;
+      font-weight: 800;
+      color: #42a5f5;
+      line-height: 1;
+      margin: 30px 0;
+    }
+  }
+}
+
+.calibrate-row {
+  padding: 8px 8px 0;
+}
+
+.calibrate-btn {
+  --border-radius: 10px;
+  margin: 0;
+
+  &::part(native) {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+}
+
+// ── Exercise Tracking Panel ─────────────────────────────
+.exercise-panel {
+  background: var(--ion-color-dark);
+  margin: 10px 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border-left: 4px solid #ef6c00;
+
+  .ex-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ion-color-medium);
+    margin-bottom: 2px;
+  }
+
+  .ex-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  .ex-metrics {
+    display: flex;
+    gap: 8px;
+  }
+
+  .ex-box {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+
+    .ex-label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--ion-color-medium);
+      margin-bottom: 4px;
+    }
+
+    .ex-val {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+  }
+
+  .reps-box .ex-val {
+    color: #43a047;
+  }
+
+  .phase-box .ex-val {
+    font-size: 14px;
+    color: #42a5f5;
+    margin-top: 5px;
+  }
+
+  .ex-error {
+    margin-top: 10px;
+    background: rgba(229, 57, 53, 0.2);
+    border: 1px solid rgba(229, 57, 53, 0.4);
+    color: #ff8a80;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    ion-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+  }
 }

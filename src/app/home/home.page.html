@@ -5,6 +5,17 @@
 </ion-header>
 
 <ion-content [scrollY]="true">
+  @if (isCalibrating) {
+  <div class="calibrating-overlay">
+    <div class="calibrating-content">
+      <h2>Калібрування датчиків</h2>
+      <p>Опустіть обидві руки донизу по швах<br>та залишайтесь у цій позі.</p>
+      <div class="countdown">{{ calibrationCountdown }}</div>
+      <p>Будь ласка, зачекайте...</p>
+    </div>
+  </div>
+  }
+
   <!-- 3D Canvas -->
   <div class="canvas-wrapper">
     <canvas #armCanvas></canvas>
@@ -50,6 +61,38 @@
       Права рука
       }
     </ion-button>
+  </div>
+
+  <!-- Calibration button -->
+  <div class="calibrate-row">
+    <ion-button expand="block" color="secondary" class="calibrate-btn" (click)="startCalibration()">
+      <ion-icon name="options-outline" slot="start"></ion-icon>
+      Калібрувати (Поза 'Руки вниз')
+    </ion-button>
+  </div>
+
+  <!-- Exercise Tracking Panel -->
+  <div class="exercise-panel">
+    <div class="ex-header">Тренування</div>
+    <div class="ex-title">Вправа: Підйом на біцепс (Права рука)</div>
+
+    <div class="ex-metrics">
+      <div class="ex-box reps-box">
+        <span class="ex-label">Повторення</span>
+        <span class="ex-val">{{ bicepsRight.reps }}</span>
+      </div>
+      <div class="ex-box phase-box">
+        <span class="ex-label">Статус</span>
+        <span class="ex-val">{{ getPhaseName(bicepsRight.phase) }}</span>
+      </div>
+    </div>
+
+    @if (bicepsRight.error) {
+    <div class="ex-error">
+      <ion-icon name="warning-outline"></ion-icon>
+      {{ bicepsRight.error }}
+    </div>
+    }
   </div>
 
   <!-- Sensor data panels -->
