@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar color="primary">
-    <ion-title>ARM Tracker</ion-title>
+    <ion-title>ARM Tracker 11111</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -24,36 +24,30 @@
     <!-- Connection badges -->
     <div class="status-overlay">
       @if (!left.connected && !right.connected) {
-        <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
+      <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
       }
     </div>
   </div>
 
   <!-- Connection buttons -->
   <div class="connect-row">
-    <ion-button
-      [color]="left.connected ? 'success' : 'primary'"
-      expand="block"
-      class="connect-btn"
+    <ion-button [color]="left.connected ? 'success' : 'primary'" expand="block" class="connect-btn"
       (click)="left.connected ? disconnectLeft() : connectLeft()">
       <ion-icon name="hand-left-outline" slot="start"></ion-icon>
       @if (left.connected) {
-        {{ left.device?.name || 'LEFT' }} ✓
+      {{ left.device?.name || 'LEFT' }} ✓
       } @else {
-        Ліва рука
+      Ліва рука
       }
     </ion-button>
 
-    <ion-button
-      [color]="right.connected ? 'success' : 'tertiary'"
-      expand="block"
-      class="connect-btn"
+    <ion-button [color]="right.connected ? 'success' : 'tertiary'" expand="block" class="connect-btn"
       (click)="right.connected ? disconnectRight() : connectRight()">
       <ion-icon name="hand-right-outline" slot="start"></ion-icon>
       @if (right.connected) {
-        {{ right.device?.name || 'RIGHT' }} ✓
+      {{ right.device?.name || 'RIGHT' }} ✓
       } @else {
-        Права рука
+      Права рука
       }
     </ion-button>
   </div>
