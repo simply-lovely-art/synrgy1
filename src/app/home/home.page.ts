@@ -19,6 +19,13 @@ const RIGHT_SERVICE_UUID = '6fafc201-1fb5-459e-8fcc-c5c9c331914b';
 const RIGHT_CHAR_SENSOR1_UUID = 'deb5483e-36e1-4688-b7f5-ea07361b26a8';
 const RIGHT_CHAR_SENSOR2_UUID = 'deb5483e-36e1-4688-b7f5-ea07361b26a9';
 
+// ── Biomechanics Constants ────────────────────────────────
+const ELBOW_MIN_DEG = 0;
+const ELBOW_MAX_DEG = 150;
+// We chose 'x' because in our rig, rotating the forearm pitch (flexion/extension)
+// local to the upper arm corresponds to a rotation around the local X axis.
+const ELBOW_FLEXION_AXIS: 'x' | 'y' | 'z' = 'x';
+
 // ── Types ─────────────────────────────────────────────────
 interface SensorData { ax: number; ay: number; az: number; gx: number; gy: number; gz: number; }
 const ZERO_SENSOR: SensorData = { ax: 0, ay: 0, az: -1, gx: 0, gy: 0, gz: 0 };
@@ -130,11 +137,11 @@ export class HomePage implements AfterViewInit, OnDestroy {
   }
 
   private performCalibration() {
-    this.left.wristCalib = this.quatFromAccel(this.left.wrist, false);
-    this.left.forearmCalib = this.quatFromAccel(this.left.forearm, false);
+    this.left.wristCalib = this.quatFromAccel(this.left.wrist);
+    this.left.forearmCalib = this.quatFromAccel(this.left.forearm);
 
-    this.right.wristCalib = this.quatFromAccel(this.right.wrist, true);
-    this.right.forearmCalib = this.quatFromAccel(this.right.forearm, true);
+    this.right.wristCalib = this.quatFromAccel(this.right.wrist);
+    this.right.forearmCalib = this.quatFromAccel(this.right.forearm);
 
     this.isCalibrating = false;
     this.cdr.markForCheck();
@@ -329,11 +336,9 @@ export class HomePage implements AfterViewInit, OnDestroy {
   private updateArm(arm: ArmState, upperGroup: THREE.Group, forearmGroup: THREE.Group) {
     if (!upperGroup || !forearmGroup) return;
 
-    const isRight = (arm === this.right);
-
-    // Compute target quaternions from sensor data, mirroring roll for right arm
-    let qForearm = this.quatFromAccel(arm.forearm, isRight);  // forearm/upper-arm absolute
-    let qWrist = this.quatFromAccel(arm.wrist, isRight);      // wrist absolute
+    // Compute target quaternions from sensor data
+    let qForearm = this.quatFromAccel(arm.forearm);  // forearm/upper-arm absolute
+    let qWrist = this.quatFromAccel(arm.wrist);      // wrist absolute
 
     // Apply calibration offset if available: Q_visual = Q_sensor * Q_calib^-1
     // This allows global rotations of the sensor to map cleanly to global rotations of the model.
@@ -348,15 +353,31 @@ export class HomePage implements AfterViewInit, OnDestroy {
     const qForearmInv = qForearm.clone().invert();
     const qLocal = qForearmInv.multiply(qWrist);
 
+    // Treat forearm as a hinge joint: restrict rotation to a single axis (flexion/extension)
+    const euler = new THREE.Euler().setFromQuaternion(qLocal, 'XYZ');
+    let flexAngle = 0;
+    if (ELBOW_FLEXION_AXIS === 'x') flexAngle = euler.x;
+    else if (ELBOW_FLEXION_AXIS === 'y') flexAngle = euler.y;
+    else if (ELBOW_FLEXION_AXIS === 'z') flexAngle = euler.z;
+
+    const qHinge = new THREE.Quaternion();
+    if (ELBOW_FLEXION_AXIS === 'x') qHinge.setFromAxisAngle(new THREE.Vector3(1, 0, 0), flexAngle);
+    else if (ELBOW_FLEXION_AXIS === 'y') qHinge.setFromAxisAngle(new THREE.Vector3(0, 1, 0), flexAngle);
+    else if (ELBOW_FLEXION_AXIS === 'z') qHinge.setFromAxisAngle(new THREE.Vector3(0, 0, 1), flexAngle);
+
     // Smooth interpolation (slerp)
     upperGroup.quaternion.slerp(qForearm, 0.2);
-    forearmGroup.quaternion.slerp(qLocal, 0.2);
+    // Use the constrained hinge quaternion instead of the full qLocal
+    forearmGroup.quaternion.slerp(qHinge, 0.2);
 
     // Elbow angle (angle between gravity vectors)
     const v1 = new THREE.Vector3(0, -1, 0).applyQuaternion(qWrist);
     const v2 = new THREE.Vector3(0, -1, 0).applyQuaternion(qForearm);
     const raw = THREE.MathUtils.radToDeg(v2.angleTo(v1));
-    arm.elbowAngle = Math.round(raw);
+    
+    // Clamp the raw angle into a physical range to avoid impossible joint positions
+    const clamped = THREE.MathUtils.clamp(raw, ELBOW_MIN_DEG, ELBOW_MAX_DEG);
+    arm.elbowAngle = Math.round(clamped);
 
     // Exercise tracking processing for Right Arm
     if (arm === this.right) {
@@ -418,7 +439,7 @@ export class HomePage implements AfterViewInit, OnDestroy {
   /**
    * Compute orientation quaternion from accelerometer data.
    */
-  private quatFromAccel(s: SensorData, mirrorRoll: boolean = false): THREE.Quaternion {
+  private quatFromAccel(s: SensorData): THREE.Quaternion {
     const g = new THREE.Vector3(s.ax, s.ay, s.az);
     if (g.length() < 0.01) return new THREE.Quaternion();
     g.normalize();
@@ -430,10 +451,6 @@ export class HomePage implements AfterViewInit, OnDestroy {
     let roll = 0;
     if (Math.sqrt(g.y * g.y + g.z * g.z) > 0.1) {
       roll = Math.atan2(g.y, g.z);
-    }
-
-    if (mirrorRoll) {
-      roll = -roll;
     }
 
     return new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, 0, pitch, 'XYZ'));
