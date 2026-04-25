@@ -15,6 +15,8 @@ import * as THREE from 'three';
 import { SynrgyService } from '../../services/synrgy.service';
 import { SynrgyPacket } from '../../models/synrgy-packet';
 
+const DEG = Math.PI / 180;
+
 @Component({
   selector: 'app-visualize',
   standalone: true,
@@ -46,11 +48,6 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
   // Arm bones (pivot points)
   private shoulderPivot!: THREE.Object3D;
   private elbowPivot!:    THREE.Object3D;
-
-  // SLERP targets
-  private targetShoulder = new THREE.Quaternion();
-  private targetElbow    = new THREE.Quaternion();
-  private slerpFactor    = 0.15;
 
   private sub!: Subscription;
   private resizeObserver!: ResizeObserver;
@@ -174,19 +171,22 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Apply incoming packet ───────────────────────────────────
   private applyPacket(p: SynrgyPacket): void {
-    // Update SLERP targets (outside Angular zone = no CD)
-    this.targetShoulder.copy(this.synrgy.toThreeQuat(p.shoulder.quaternion));
-    this.targetElbow.copy(this.synrgy.toThreeQuat(p.elbow.quaternion));
+    // Rotate arm pivots directly from accel-derived euler angles.
+    // Called inside runOutsideAngular — no change-detection overhead.
+    this.shoulderPivot.rotation.z = p.shoulder.roll  * DEG;
+    this.shoulderPivot.rotation.x = p.shoulder.pitch * DEG;
+    this.elbowPivot.rotation.z    = p.elbow.roll     * DEG;
+    this.elbowPivot.rotation.x    = p.elbow.pitch    * DEG;
 
-    // Update overlay data inside Angular zone
+    // Overlay values need Angular zone for change detection
     this.ngZone.run(() => {
       this.bpm    = p.health.bpm;
       this.spo2   = p.health.spo2;
       this.finger = p.health.finger;
-      this.roll_s  = Math.round(p.shoulder.euler[0]);
-      this.pitch_s = Math.round(p.shoulder.euler[1]);
-      this.roll_e  = Math.round(p.elbow.euler[0]);
-      this.pitch_e = Math.round(p.elbow.euler[1]);
+      this.roll_s  = Math.round(p.shoulder.roll);
+      this.pitch_s = Math.round(p.shoulder.pitch);
+      this.roll_e  = Math.round(p.elbow.roll);
+      this.pitch_e = Math.round(p.elbow.pitch);
     });
   }
 
@@ -194,11 +194,6 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
   private startLoop(): void {
     const animate = () => {
       this.frameId = requestAnimationFrame(animate);
-
-      // Smooth SLERP toward target quaternions
-      this.shoulderPivot.quaternion.slerp(this.targetShoulder, this.slerpFactor);
-      this.elbowPivot.quaternion.slerp(this.targetElbow,    this.slerpFactor);
-
       this.renderer.render(this.scene, this.camera);
     };
     this.ngZone.runOutsideAngular(animate);

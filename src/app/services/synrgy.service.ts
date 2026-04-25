@@ -1,43 +1,99 @@
 // src/app/services/synrgy.service.ts
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import * as THREE from 'three';
-import { SynrgyPacket } from '../models/synrgy-packet';
+import { RawImuData, RawPacket, SynrgyPacket, JointAngles, HealthData } from '../models/synrgy-packet';
 
 @Injectable({ providedIn: 'root' })
 export class SynrgyService {
 
   readonly packet$ = new BehaviorSubject<SynrgyPacket | null>(null);
 
-  // BLE chunks may be split across MTU boundaries — buffer until full line
+  // BLE chunks may be split across MTU boundaries — buffer until '\n'
   private buffer = '';
 
+  // ── Heart-rate state ────────────────────────────────────────
+  private irBuffer: { value: number; time: number }[] = [];
+  private lastPeakTime = 0;
+  private bpmEstimate  = 0;
+
+  // ── Public API ──────────────────────────────────────────────
   processChunk(raw: string): void {
     this.buffer += raw;
     const lines = this.buffer.split('\n');
-    this.buffer = lines.pop() ?? '';
+    this.buffer = lines.pop() ?? '';           // keep incomplete tail
 
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed.startsWith('{')) continue;
       try {
-        const packet = JSON.parse(trimmed) as SynrgyPacket;
-        this.packet$.next(packet);
-      } catch { /* ignore malformed */ }
+        const pkt = JSON.parse(trimmed) as RawPacket;
+        this.packet$.next(this.process(pkt));
+      } catch { /* ignore malformed frames */ }
     }
   }
 
-  // [w, x, y, z] → THREE.Quaternion(x, y, z, w)
-  toThreeQuat(q: [number, number, number, number]): THREE.Quaternion {
-    return new THREE.Quaternion(q[1], q[2], q[3], q[0]);
-  }
-
-  applyToMesh(mesh: THREE.Object3D, q: [number, number, number, number]): void {
-    mesh.quaternion.copy(this.toThreeQuat(q));
-  }
-
   reset(): void {
-    this.buffer = '';
+    this.buffer       = '';
+    this.irBuffer     = [];
+    this.lastPeakTime = 0;
+    this.bpmEstimate  = 0;
     this.packet$.next(null);
+  }
+
+  // ── Private: raw → processed ────────────────────────────────
+  private process(raw: RawPacket): SynrgyPacket {
+    return {
+      ts:       raw.ts,
+      shoulder: this.toAngles(raw.sh),
+      elbow:    this.toAngles(raw.el),
+      health:   this.estimateHealth(raw.ir),
+    };
+  }
+
+  private toAngles(d: RawImuData): JointAngles {
+    const roll  = Math.atan2(d.ay, d.az) * (180 / Math.PI);
+    const pitch = Math.atan2(-d.ax, Math.sqrt(d.ay * d.ay + d.az * d.az)) * (180 / Math.PI);
+    return { roll, pitch };
+  }
+
+  // ── Heart-rate: simple peak detection on IR signal ──────────
+  private estimateHealth(ir: number): HealthData {
+    const finger = ir > 50_000;
+
+    if (!finger) {
+      this.irBuffer     = [];
+      this.lastPeakTime = 0;
+      this.bpmEstimate  = 0;
+      return { bpm: 0, spo2: 0, finger: false };
+    }
+
+    const now = Date.now();
+    this.irBuffer.push({ value: ir, time: now });
+
+    // Keep a 6-second sliding window
+    const cutoff = now - 6_000;
+    this.irBuffer = this.irBuffer.filter(s => s.time > cutoff);
+
+    const n = this.irBuffer.length;
+    if (n >= 3) {
+      const prev2 = this.irBuffer[n - 3].value;
+      const prev1 = this.irBuffer[n - 2].value;   // candidate peak
+      const curr  = this.irBuffer[n - 1].value;
+      const avg   = this.irBuffer.reduce((s, x) => s + x.value, 0) / n;
+
+      // Local maximum above the moving average → heartbeat peak
+      if (prev1 > prev2 && prev1 > curr && prev1 > avg) {
+        const peakTime = this.irBuffer[n - 2].time;
+        const interval = peakTime - this.lastPeakTime;
+
+        // Physiologically plausible range: 35–200 BPM → 300–1700 ms interval
+        if (this.lastPeakTime > 0 && interval >= 300 && interval <= 1700) {
+          this.bpmEstimate = Math.round(60_000 / interval);
+        }
+        this.lastPeakTime = peakTime;
+      }
+    }
+
+    return { bpm: this.bpmEstimate, spo2: 0, finger: true };
   }
 }

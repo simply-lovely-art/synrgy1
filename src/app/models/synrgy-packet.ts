@@ -1,8 +1,22 @@
 // src/app/models/synrgy-packet.ts
 
-export interface JointData {
-  quaternion: [number, number, number, number]; // [w, x, y, z]
-  euler: [number, number, number];              // [roll, pitch, yaw] degrees
+// ── Raw packet as sent by ESP32 ───────────────────────────────
+export interface RawImuData {
+  ax: number; ay: number; az: number;   // accel, g
+  gx: number; gy: number; gz: number;   // gyro, °/s
+}
+
+export interface RawPacket {
+  ts: number;        // millis()
+  sh: RawImuData;    // shoulder MPU9250
+  el: RawImuData;    // elbow MPU9250
+  ir: number;        // MAX30102 IR raw
+}
+
+// ── Processed packet emitted by SynrgyService ────────────────
+export interface JointAngles {
+  roll:  number;   // degrees  — atan2(ay, az)
+  pitch: number;   // degrees  — atan2(-ax, sqrt(ay²+az²))
 }
 
 export interface HealthData {
@@ -12,8 +26,8 @@ export interface HealthData {
 }
 
 export interface SynrgyPacket {
-  ts:       number;     // millis() from firmware
-  shoulder: JointData;
-  elbow:    JointData;
+  ts:       number;
+  shoulder: JointAngles;
+  elbow:    JointAngles;
   health:   HealthData;
 }
