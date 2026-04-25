@@ -1,0 +1,31 @@
+// src/app/pages/connect/connect.page.scss
+
+.connect-content {
+  --background: #0d0d0d;
+  --color: #ffffff;
+}
+
+.status-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 16px 24px;
+  gap: 12px;
+
+  .bt-icon {
+    font-size: 72px;
+    color: var(--ion-color-medium);
+    transition: color 0.4s ease;
+
+    &.connected { color: var(--ion-color-success); }
+  }
+
+  h2 { font-size: 1.2rem; font-weight: 600; margin: 0; }
+}
+
+.btn-group {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

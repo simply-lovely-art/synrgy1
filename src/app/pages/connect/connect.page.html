@@ -1,0 +1,60 @@
+<!-- src/app/pages/connect/connect.page.html -->
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-title>SYNRGY — Connect</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="connect-content">
+
+  <div class="status-section">
+    <ion-icon
+      [name]="isConnected ? 'bluetooth' : 'bluetooth-outline'"
+      [class.connected]="isConnected"
+      class="bt-icon">
+    </ion-icon>
+
+    <h2>{{ isConnected ? deviceName : 'Not connected' }}</h2>
+
+    <ion-badge [color]="isConnected ? 'success' : (status === 'error' ? 'danger' : 'medium')">
+      {{ status | uppercase }}
+    </ion-badge>
+  </div>
+
+  <ion-card>
+    <ion-card-content>
+      <p>Make sure your <strong>XIAO ESP32S3 Plus</strong> is powered on and streaming.</p>
+    </ion-card-content>
+  </ion-card>
+
+  <div class="btn-group">
+    <ion-button
+      expand="block"
+      color="primary"
+      [disabled]="isConnected || isScanning"
+      (click)="onConnect()">
+      <ion-spinner *ngIf="isScanning" name="dots" slot="start"></ion-spinner>
+      <ion-icon *ngIf="!isScanning" name="bluetooth" slot="start"></ion-icon>
+      {{ isScanning ? 'Connecting...' : 'Scan & Connect' }}
+    </ion-button>
+
+    <ion-button
+      expand="block"
+      color="danger"
+      fill="outline"
+      [disabled]="!isConnected"
+      (click)="onDisconnect()">
+      <ion-icon name="close" slot="start"></ion-icon>
+      Disconnect
+    </ion-button>
+
+    <ion-button
+      expand="block"
+      color="success"
+      [disabled]="!isConnected"
+      (click)="goToVisualize()">
+      Open 3D View →
+    </ion-button>
+  </div>
+
+</ion-content>

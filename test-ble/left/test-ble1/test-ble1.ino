@@ -33,7 +33,8 @@
 #define CHAR_SENSOR2_UUID   "beb5483e-36e1-4688-b7f5-ea07361b26a9"
 
 // Update interval in ms (100ms = 10 Hz)
-#define UPDATE_INTERVAL_MS  300
+// 100ms = 10 Hz — good balance between responsiveness and BLE stability
+#define UPDATE_INTERVAL_MS  100
 
 // ── Sensors ─────────────────────────────────────────────
 MPU9250_asukiaaa sensor1(0x68);  // AD0 → GND

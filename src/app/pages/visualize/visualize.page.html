@@ -1,0 +1,46 @@
+<!-- src/app/pages/visualize/visualize.page.html -->
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/connect"></ion-back-button>
+    </ion-buttons>
+    <ion-title>SYNRGY — 3D View</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="visualize-content">
+
+  <!-- Three.js canvas — fills full area -->
+  <canvas #canvas class="three-canvas"></canvas>
+
+  <!-- Overlay: health metrics -->
+  <div class="overlay top-left">
+    <div class="metric">
+      <span class="label">BPM</span>
+      <span class="value" [class.pulse]="bpm > 0">{{ bpm || '--' }}</span>
+    </div>
+    <div class="metric">
+      <span class="label">SpO₂</span>
+      <span class="value" [class.ok]="spo2 >= 95">{{ spo2 ? spo2 + '%' : '--' }}</span>
+    </div>
+    <div class="metric finger">
+      <span class="dot" [class.active]="finger"></span>
+      <span class="label">{{ finger ? 'Finger ON' : 'No finger' }}</span>
+    </div>
+  </div>
+
+  <!-- Overlay: angles -->
+  <div class="overlay top-right">
+    <div class="angle-row">
+      <span class="seg">Shoulder</span>
+      <span>R {{ roll_s }}°</span>
+      <span>P {{ pitch_s }}°</span>
+    </div>
+    <div class="angle-row">
+      <span class="seg">Elbow</span>
+      <span>R {{ roll_e }}°</span>
+      <span>P {{ pitch_e }}°</span>
+    </div>
+  </div>
+
+</ion-content>

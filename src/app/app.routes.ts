@@ -1,13 +1,18 @@
+// src/app/app.routes.ts
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
-    path: 'home',
-    loadComponent: () => import('./home/home.page').then((m) => m.HomePage),
+    path: 'connect',
+    loadComponent: () => import('./pages/connect/connect.page').then(m => m.ConnectPage),
+  },
+  {
+    path: 'visualize',
+    loadComponent: () => import('./pages/visualize/visualize.page').then(m => m.VisualizePage),
   },
   {
     path: '',
-    redirectTo: 'home',
+    redirectTo: 'connect',
     pathMatch: 'full',
   },
 ];
