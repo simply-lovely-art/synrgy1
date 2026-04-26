@@ -59,7 +59,23 @@ export class BleService {
         CHAR_UUID,
         (value: DataView) => {
           const raw = this.decoder.decode(value);
-          this.arm.wrist = this.synrgy.parseSensor(raw);
+          try {
+            const parsed = JSON.parse(raw);
+            const s = parsed.s ?? parsed.sh;
+            const e = parsed.e ?? parsed.el;
+            if (Array.isArray(s) && s.length >= 6) {
+              this.arm.wrist = {
+                ax: s[0] ?? 0, ay: s[1] ?? 0, az: s[2] ?? 0,
+                gx: s[3] ?? 0, gy: s[4] ?? 0, gz: s[5] ?? 0
+              };
+            }
+            if (Array.isArray(e) && e.length >= 6) {
+              this.arm.forearm = {
+                ax: e[0] ?? 0, ay: e[1] ?? 0, az: e[2] ?? 0,
+                gx: e[3] ?? 0, gy: e[4] ?? 0, gz: e[5] ?? 0
+              };
+            }
+          } catch { /* не валідний JSON — ігноруємо */ }
           const qWrist   = this.synrgy.quatFromAccel(this.arm.wrist);
           const qForearm = this.synrgy.quatFromAccel(this.arm.forearm);
           this.arm.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
@@ -115,7 +131,23 @@ export class BleService {
         CHAR_UUID,
         (value: DataView) => {
           const raw = this.decoder.decode(value);
-          this.armBack.wrist = this.synrgy.parseSensor(raw);
+          try {
+            const parsed = JSON.parse(raw);
+            const s = parsed.s ?? parsed.sh;
+            const e = parsed.e ?? parsed.el;
+            if (Array.isArray(s) && s.length >= 6) {
+              this.armBack.wrist = {
+                ax: s[0] ?? 0, ay: s[1] ?? 0, az: s[2] ?? 0,
+                gx: s[3] ?? 0, gy: s[4] ?? 0, gz: s[5] ?? 0
+              };
+            }
+            if (Array.isArray(e) && e.length >= 6) {
+              this.armBack.forearm = {
+                ax: e[0] ?? 0, ay: e[1] ?? 0, az: e[2] ?? 0,
+                gx: e[3] ?? 0, gy: e[4] ?? 0, gz: e[5] ?? 0
+              };
+            }
+          } catch { /* не валідний JSON — ігноруємо */ }
           const qWrist   = this.synrgy.quatFromAccel(this.armBack.wrist);
           const qForearm = this.synrgy.quatFromAccel(this.armBack.forearm);
           this.armBack.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);

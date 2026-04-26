@@ -19,23 +19,44 @@ export class SynrgyService {
   // ── Public API ──────────────────────────────────────────────
   processChunk(raw: string): void {
     this.buffer += raw;
-    const lines = this.buffer.split('\n');
-    this.buffer = lines.pop() ?? '';           // keep incomplete tail
 
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
+    // Шукаємо повні JSON-об'єкти за балансом дужок (без \n)
+    let start = this.buffer.indexOf('{');
+    while (start !== -1) {
+      let depth = 0;
+      let end = -1;
+      for (let i = start; i < this.buffer.length; i++) {
+        if      (this.buffer[i] === '{') depth++;
+        else if (this.buffer[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
+      }
+      if (end === -1) break;                       // неповний JSON — чекаємо наступний chunk
+
+      const candidate = this.buffer.slice(start, end + 1);
+      this.buffer = this.buffer.slice(end + 1);    // споживаємо оброблену частину
+
       try {
-        const parsed = JSON.parse(trimmed);
+        const parsed = JSON.parse(candidate);
         const ts = parsed.ts ?? parsed.t  ?? Date.now();
-        const sh = parsed.sh ?? parsed.s  ?? null;
-        const el = parsed.el ?? parsed.e  ?? null;
+        const sh = this.toImu(parsed.sh ?? parsed.s);
+        const el = this.toImu(parsed.el ?? parsed.e);
         const ir = parsed.ir ?? parsed.i  ?? 0;
-        if (!sh || !el) continue;
+        if (!sh || !el) { start = this.buffer.indexOf('{'); continue; }
         const pkt: RawPacket = { ts, sh, el, ir };
         this.packet$.next(this.process(pkt));
-      } catch { /* ignore malformed frames */ }
+      } catch { /* malformed JSON — skip */ }
+
+      start = this.buffer.indexOf('{');
     }
+  }
+
+  // ── Конвертує масив [ax,ay,az,gx,gy,gz] або об'єкт → RawImuData
+  private toImu(v: unknown): RawImuData | null {
+    if (!v) return null;
+    if (Array.isArray(v) && v.length >= 6)
+      return { ax: v[0], ay: v[1], az: v[2], gx: v[3], gy: v[4], gz: v[5] };
+    if (typeof v === 'object' && v !== null && 'ax' in v)
+      return v as RawImuData;
+    return null;
   }
 
   // ── parseSensor — перенесено з origin/master ────────────────

@@ -57,9 +57,12 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
   private camera!:   THREE.PerspectiveCamera;
   private frameId!:  number;
 
-  // Arm bones (pivot points)
-  private shoulderPivot!: THREE.Object3D;
-  private elbowPivot!:    THREE.Object3D;
+  // Arm bones — права рука (armBack, пристрій 2)
+  private shoulderPivot!:     THREE.Object3D;
+  private elbowPivot!:        THREE.Object3D;
+  // Arm bones — ліва рука (arm, пристрій 1)
+  private leftShoulderPivot!: THREE.Object3D;
+  private leftElbowPivot!:    THREE.Object3D;
 
   private sub!: Subscription;
   private resizeObserver!: ResizeObserver;
@@ -87,8 +90,12 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.initScene();
-    this.startLoop();
+    // initScene і startLoop разом — startLoop потребує renderer/scene/camera
+    setTimeout(() => {
+      this.initScene();
+      this.startLoop();
+    }, 100);
+
     this.sub = this.synrgy.packet$.subscribe(p => {
       if (p) this.ngZone.runOutsideAngular(() => this.applyPacket(p));
     });
@@ -160,8 +167,8 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
     grid.position.y = -0.01;
     this.scene.add(grid);
 
-    // Build arm (right side, mirrored for left)
     this.buildArm();
+    this.buildLeftArm();
   }
 
   private buildArm(): void {
@@ -199,16 +206,37 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
     this.elbowPivot.add(wrist);
   }
 
+  private buildLeftArm(): void {
+    this.leftShoulderPivot = new THREE.Object3D();
+    this.leftShoulderPivot.position.set(-1.5, 2.8, 0);
+    this.scene.add(this.leftShoulderPivot);
+
+    const shoulderBall = new THREE.Mesh(new THREE.SphereGeometry(0.22), this.mat(0x1976d2));
+    this.leftShoulderPivot.add(shoulderBall);
+
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.4), this.mat(0x42a5f5));
+    upperArm.position.set(0, -0.7, 0);
+    this.leftShoulderPivot.add(upperArm);
+
+    this.leftElbowPivot = new THREE.Object3D();
+    this.leftElbowPivot.position.set(0, -1.4, 0);
+    this.leftShoulderPivot.add(this.leftElbowPivot);
+
+    const elbowBall = new THREE.Mesh(new THREE.SphereGeometry(0.18), this.mat(0x29b6f6));
+    this.leftElbowPivot.add(elbowBall);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.2), this.mat(0x42a5f5));
+    forearm.position.set(0, -0.6, 0);
+    this.leftElbowPivot.add(forearm);
+
+    const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.13), this.mat(0x64b5f6));
+    wrist.position.set(0, -1.2, 0);
+    this.leftElbowPivot.add(wrist);
+  }
+
   // ── Apply incoming packet ───────────────────────────────────
   private applyPacket(p: SynrgyPacket): void {
-    // Rotate arm pivots directly from accel-derived euler angles.
-    // Called inside runOutsideAngular — no change-detection overhead.
-    this.shoulderPivot.rotation.z = p.shoulder.roll  * DEG;
-    this.shoulderPivot.rotation.x = p.shoulder.pitch * DEG;
-    this.elbowPivot.rotation.z    = p.elbow.roll     * DEG;
-    this.elbowPivot.rotation.x    = p.elbow.pitch    * DEG;
-
-    // Overlay values need Angular zone for change detection
+    // Ротація тепер в startLoop() через quatFromAccel — тут тільки overlay
     this.ngZone.run(() => {
       this.bpm    = p.health.bpm;
       this.spo2   = p.health.spo2;
@@ -222,14 +250,39 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Render loop ─────────────────────────────────────────────
   private startLoop(): void {
+    const toQ = (q: {x:number;y:number;z:number;w:number}) =>
+      new THREE.Quaternion(q.x, q.y, q.z, q.w);
+
     const animate = () => {
       this.frameId = requestAnimationFrame(animate);
+
+      // Ліва рука — пристрій 1 (ble.arm)
+      if (this.leftShoulderPivot && this.leftElbowPivot) {
+        const qUp = toQ(this.synrgy.quatFromAccel(this.ble.arm.wrist));
+        const qEl = toQ(this.synrgy.quatFromAccel(this.ble.arm.forearm));
+        this.leftShoulderPivot.quaternion.slerp(qUp, 0.2);
+        this.leftElbowPivot.quaternion.slerp(
+          qUp.clone().invert().multiply(qEl), 0.2
+        );
+      }
+
+      // Права рука — пристрій 2 (ble.armBack)
+      if (this.shoulderPivot && this.elbowPivot) {
+        const qUp = toQ(this.synrgy.quatFromAccel(this.ble.armBack.wrist));
+        const qEl = toQ(this.synrgy.quatFromAccel(this.ble.armBack.forearm));
+        this.shoulderPivot.quaternion.slerp(qUp, 0.2);
+        this.elbowPivot.quaternion.slerp(
+          qUp.clone().invert().multiply(qEl), 0.2
+        );
+      }
+
       this.renderer.render(this.scene, this.camera);
     };
     this.ngZone.runOutsideAngular(animate);
   }
 
   private onResize(): void {
+    if (!this.renderer || !this.camera) return;
     const canvas = this.canvasRef.nativeElement;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
