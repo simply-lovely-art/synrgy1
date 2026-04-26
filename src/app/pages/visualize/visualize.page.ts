@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { SynrgyService } from '../../services/synrgy.service';
 import { BleService } from '../../services/ble.service';
 import { SynrgyPacket, RawImuData, ZERO_SENSOR } from '../../models/synrgy-packet';
+import { HeartRateMonitorComponent } from '../../components/heart-rate-monitor/heart-rate-monitor.component';
 
 const DEG = Math.PI / 180;
 
@@ -25,7 +26,8 @@ const DEG = Math.PI / 180;
   imports: [
     CommonModule,
     IonContent, IonHeader, IonTitle, IonToolbar,
-    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton
+    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton,
+    HeartRateMonitorComponent,
   ],
   templateUrl: './visualize.page.html',
   styleUrls:   ['./visualize.page.scss']
