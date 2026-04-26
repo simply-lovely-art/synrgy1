@@ -26,7 +26,13 @@ export class SynrgyService {
       const trimmed = line.trim();
       if (!trimmed.startsWith('{')) continue;
       try {
-        const pkt = JSON.parse(trimmed) as RawPacket;
+        const parsed = JSON.parse(trimmed);
+        const ts = parsed.ts ?? parsed.t  ?? Date.now();
+        const sh = parsed.sh ?? parsed.s  ?? null;
+        const el = parsed.el ?? parsed.e  ?? null;
+        const ir = parsed.ir ?? parsed.i  ?? 0;
+        if (!sh || !el) continue;
+        const pkt: RawPacket = { ts, sh, el, ir };
         this.packet$.next(this.process(pkt));
       } catch { /* ignore malformed frames */ }
     }
