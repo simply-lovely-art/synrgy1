@@ -9,6 +9,7 @@ import {
 } from '@ionic/angular/standalone';
 import { EXERCISES } from '../../data/exercises.data';
 import { Exercise } from '../../models/exercise.model';
+import { HeartRateMonitorComponent } from '../../components/heart-rate-monitor/heart-rate-monitor.component';
 
 @Component({
   selector: 'app-exercise-detail',
@@ -17,6 +18,7 @@ import { Exercise } from '../../models/exercise.model';
     CommonModule,
     IonContent, IonHeader, IonTitle, IonToolbar,
     IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent,
+    HeartRateMonitorComponent,
   ],
   templateUrl: './exercise-detail.page.html',
   styleUrls:   ['./exercise-detail.page.scss'],

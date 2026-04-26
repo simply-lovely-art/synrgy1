@@ -1,0 +1,196 @@
+// src/app/components/heart-rate-monitor/heart-rate-monitor.component.scss
+
+:host {
+  display: block;
+}
+
+// ── Card wrapper ──────────────────────────────────────────────
+.hr-card {
+  --background: #1a1a2e;
+  margin: 8px 12px 0;
+  border-radius: 14px;
+
+  ion-card-content { padding: 14px 14px 12px; }
+}
+
+// ── Profile form ──────────────────────────────────────────────
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e0e0e0;
+  margin: 0;
+}
+
+.form-hint {
+  font-size: 12px;
+  color: #888;
+  margin: 0 0 4px;
+}
+
+.form-item {
+  --background: rgba(255,255,255,0.04);
+  --border-radius: 8px;
+  margin-bottom: 4px;
+}
+
+.sex-segment {
+  --background: rgba(255,255,255,0.04);
+  border-radius: 8px;
+}
+
+// ── BPM big display ───────────────────────────────────────────
+.hr-monitor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bpm-display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 4px;
+}
+
+.hr-icon {
+  font-size: 38px;
+  animation: heartbeat 1s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.15); }
+}
+
+.bpm-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.bpm-value {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bpm-label {
+  font-size: 13px;
+  color: #888;
+  font-weight: 500;
+}
+
+// ── Zone indicator ────────────────────────────────────────────
+.zone-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.zone-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.zone-name {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 12px;
+}
+
+.zone-range {
+  margin-left: auto;
+  color: #777;
+  font-size: 11px;
+  font-family: 'Courier New', monospace;
+}
+
+.warn-icon {
+  color: #b71c1c;
+  font-size: 18px;
+}
+
+// ── Кардіограма ───────────────────────────────────────────────
+.chart-wrap {
+  width: 100%;
+  height: 120px;
+  background: #121212;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  overflow: hidden;
+  transition: border-color 0.3s;
+
+  canvas { display: block; }
+}
+
+// ── Zones legend ──────────────────────────────────────────────
+.zones-legend {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+
+.zone-segment {
+  position: relative;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.55;
+  transition: all 0.25s ease;
+  color: rgba(0,0,0,0.85);
+
+  &.active {
+    opacity: 1;
+    transform: scale(1.05);
+    box-shadow: 0 0 12px currentColor;
+  }
+
+  .seg-name {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1;
+  }
+
+  .seg-min {
+    font-size: 9px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+}
+
+// ── Reset button ──────────────────────────────────────────────
+.reset-btn {
+  align-self: flex-end;
+  font-size: 11px;
+  margin-top: -4px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+
+// ── DANGER animations ─────────────────────────────────────────
+@keyframes pulse-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.2; }
+}
+
+.danger-active {
+  animation: pulse-blink 0.6s ease-in-out infinite;
+}
+
+.canvas-danger-border {
+  animation: pulse-blink 0.6s ease-in-out infinite;
+  border: 2px solid #b71c1c !important;
+}
