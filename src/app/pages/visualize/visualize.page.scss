@@ -114,13 +114,18 @@
   justify-content: center;
 }
 
-// ── BPM індикатор ────────────────────────────────────────────
+// ── BPM + кнопка калібрування ─────────────────────────────────
+.calib-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px 2px;
+}
+
 .bpm-indicator {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  padding: 6px 0 2px;
 }
 
 .bpm-icon {

@@ -11,10 +11,15 @@ export class SynrgyService {
   // BLE chunks may be split across MTU boundaries — buffer until '\n'
   private buffer = '';
 
+  // ── Calibration offsets ─────────────────────────────────────
+  calibOffsetArm:  { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
+  calibOffsetBack: { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
+
   // ── Heart-rate state ────────────────────────────────────────
   private irBuffer: { value: number; time: number }[] = [];
   private lastPeakTime = 0;
   private bpmEstimate  = 0;
+  private bpmHistory: number[] = [];   // останні N вимірів для усереднення
 
   // ── Public API ──────────────────────────────────────────────
   processChunk(raw: string): void {
@@ -59,6 +64,32 @@ export class SynrgyService {
     return null;
   }
 
+  // ── Calibration ─────────────────────────────────────────────
+
+  // Компонент обчислює кватерніони і передає сюди як offset
+  calibrate(
+    armQ:  { x:number; y:number; z:number; w:number },
+    backQ: { x:number; y:number; z:number; w:number }
+  ): void {
+    this.calibOffsetArm  = { ...armQ };
+    this.calibOffsetBack = { ...backQ };
+  }
+
+  // Повертає q відносно offset: result = inverse(offset) × q
+  getCalibrated(
+    raw:    RawImuData,
+    offset: { x:number; y:number; z:number; w:number }
+  ): { x:number; y:number; z:number; w:number } {
+    const q   = this.quatFromAccel(raw);
+    const inv = { x: -offset.x, y: -offset.y, z: -offset.z, w: offset.w };
+    return {
+      x: inv.w*q.x + inv.x*q.w + inv.y*q.z - inv.z*q.y,
+      y: inv.w*q.y - inv.x*q.z + inv.y*q.w + inv.z*q.x,
+      z: inv.w*q.z + inv.x*q.y - inv.y*q.x + inv.z*q.w,
+      w: inv.w*q.w - inv.x*q.x - inv.y*q.y - inv.z*q.z,
+    };
+  }
+
   // ── parseSensor — перенесено з origin/master ────────────────
   // Парсить CSV рядок "ax,ay,az,gx,gy,gz" у RawImuData
   parseSensor(raw: string): RawImuData {
@@ -96,6 +127,7 @@ export class SynrgyService {
     this.irBuffer     = [];
     this.lastPeakTime = 0;
     this.bpmEstimate  = 0;
+    this.bpmHistory   = [];
     this.packet$.next(null);
   }
 
@@ -123,6 +155,7 @@ export class SynrgyService {
       this.irBuffer     = [];
       this.lastPeakTime = 0;
       this.bpmEstimate  = 0;
+      this.bpmHistory   = [];
       return { bpm: 0, spo2: 0, finger: false };
     }
 
@@ -148,11 +181,16 @@ export class SynrgyService {
         // Physiologically plausible range: 35–200 BPM → 300–1700 ms interval
         if (this.lastPeakTime > 0 && interval >= 300 && interval <= 1700) {
           this.bpmEstimate = Math.round(60_000 / interval);
+          this.bpmHistory.push(this.bpmEstimate);
+          if (this.bpmHistory.length > 5) this.bpmHistory.shift();
         }
         this.lastPeakTime = peakTime;
       }
     }
 
-    return { bpm: this.bpmEstimate, spo2: 0, finger: true };
+    const avgBpm = this.bpmHistory.length
+      ? Math.round(this.bpmHistory.reduce((s, v) => s + v, 0) / this.bpmHistory.length)
+      : 0;
+    return { bpm: avgBpm, spo2: 0, finger: true };
   }
 }

@@ -37,10 +37,15 @@
 
     <!-- ── Картки сенсорів (нижній блок, не поверх canvas) ──── -->
     <div class="bottom-panel">
-      <div class="bpm-indicator">
-        <span class="bpm-icon">♥</span>
-        <span class="bpm-value">{{ bpm || '--' }}</span>
-        <span class="bpm-label">BPM</span>
+      <div class="calib-row">
+        <div class="bpm-indicator">
+          <span class="bpm-icon">♥</span>
+          <span class="bpm-value">{{ bpm || '--' }}</span>
+          <span class="bpm-label">BPM</span>
+        </div>
+        <ion-button (click)="calibrate()" fill="outline" color="warning" size="small">
+          ⊕ Калібрувати
+        </ion-button>
       </div>
       <div class="sensor-grid">
 

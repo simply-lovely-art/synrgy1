@@ -6,7 +6,7 @@ import {
 import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
-  IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent
+  IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { arrowBack } from 'ionicons/icons';
@@ -25,7 +25,7 @@ const DEG = Math.PI / 180;
   imports: [
     CommonModule,
     IonContent, IonHeader, IonTitle, IonToolbar,
-    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent
+    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton
   ],
   templateUrl: './visualize.page.html',
   styleUrls:   ['./visualize.page.scss']
@@ -238,6 +238,14 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
     this.leftElbowPivot.add(wrist);
   }
 
+  // ── Calibration ─────────────────────────────────────────────
+  calibrate(): void {
+    this.synrgy.calibrate(
+      this.synrgy.quatFromAccel(this.ble.arm.wrist),
+      this.synrgy.quatFromAccel(this.ble.armBack.wrist),
+    );
+  }
+
   // ── Apply incoming packet ───────────────────────────────────
   private applyPacket(p: SynrgyPacket): void {
     // Ротація тепер в startLoop() через quatFromAccel — тут тільки overlay
@@ -260,20 +268,20 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
     const animate = () => {
       this.frameId = requestAnimationFrame(animate);
 
-      // Ліва рука — пристрій 1 (ble.arm)
+      // Ліва рука — пристрій 1 (ble.arm), з калібруванням
       if (this.leftShoulderPivot && this.leftElbowPivot) {
-        const qUp = toQ(this.synrgy.quatFromAccel(this.ble.arm.wrist));
-        const qEl = toQ(this.synrgy.quatFromAccel(this.ble.arm.forearm));
+        const qUp = toQ(this.synrgy.getCalibrated(this.ble.arm.wrist,   this.synrgy.calibOffsetArm));
+        const qEl = toQ(this.synrgy.getCalibrated(this.ble.arm.forearm, this.synrgy.calibOffsetArm));
         this.leftShoulderPivot.quaternion.slerp(qUp, 0.2);
         this.leftElbowPivot.quaternion.slerp(
           qUp.clone().invert().multiply(qEl), 0.2
         );
       }
 
-      // Права рука — пристрій 2 (ble.armBack)
+      // Права рука — пристрій 2 (ble.armBack), з калібруванням
       if (this.shoulderPivot && this.elbowPivot) {
-        const qUp = toQ(this.synrgy.quatFromAccel(this.ble.armBack.wrist));
-        const qEl = toQ(this.synrgy.quatFromAccel(this.ble.armBack.forearm));
+        const qUp = toQ(this.synrgy.getCalibrated(this.ble.armBack.wrist,   this.synrgy.calibOffsetBack));
+        const qEl = toQ(this.synrgy.getCalibrated(this.ble.armBack.forearm, this.synrgy.calibOffsetBack));
         this.shoulderPivot.quaternion.slerp(qUp, 0.2);
         this.elbowPivot.quaternion.slerp(
           qUp.clone().invert().multiply(qEl), 0.2
