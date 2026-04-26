@@ -56,6 +56,9 @@ export class BleService {
         (value: DataView) => {
           const raw = this.decoder.decode(value);
           this.arm.wrist = this.synrgy.parseSensor(raw);
+          const qWrist   = this.synrgy.quatFromAccel(this.arm.wrist);
+          const qForearm = this.synrgy.quatFromAccel(this.arm.forearm);
+          this.arm.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
           this.synrgy.processChunk(raw);
         }
       );
@@ -107,6 +110,9 @@ export class BleService {
         (value: DataView) => {
           const raw = this.decoder.decode(value);
           this.armBack.wrist = this.synrgy.parseSensor(raw);
+          const qWrist   = this.synrgy.quatFromAccel(this.armBack.wrist);
+          const qForearm = this.synrgy.quatFromAccel(this.armBack.forearm);
+          this.armBack.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
           console.log('[back] BLE raw:', raw);
           this.rawBack$.next(raw);
         }

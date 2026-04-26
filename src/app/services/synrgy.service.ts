@@ -48,6 +48,28 @@ export class SynrgyService {
     };
   }
 
+  // ── Математика з origin/master ──────────────────────────────
+
+  // Кватерніон з акселерометра (обертання від (0,0,-1) до вектора гравітації)
+  quatFromAccel(d: RawImuData): { x: number; y: number; z: number; w: number } {
+    const ax = d.ax, ay = d.ay, az = d.az;
+    const norm = Math.sqrt(ax*ax + ay*ay + az*az) || 1;
+    const nx = ax/norm, ny = ay/norm, nz = az/norm;
+    const cross = { x: -ny, y: nx, z: 0 };
+    const dot   = -nz;
+    const s     = Math.sqrt((1 + dot) * 2) || 0.0001;
+    return { x: cross.x/s, y: cross.y/s, z: 0, w: s/2 };
+  }
+
+  // Кут між двома кватерніонами в градусах
+  angleBetween(
+    q1: { x: number; y: number; z: number; w: number },
+    q2: { x: number; y: number; z: number; w: number }
+  ): number {
+    const dot = q1.x*q2.x + q1.y*q2.y + q1.z*q2.z + q1.w*q2.w;
+    return Math.acos(Math.min(Math.abs(dot), 1)) * 2 * (180 / Math.PI);
+  }
+
   reset(): void {
     this.buffer       = '';
     this.irBuffer     = [];
