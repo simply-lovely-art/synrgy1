@@ -1,0 +1,39 @@
+<!-- src/app/pages/exercises/exercises.page.html -->
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/connect"></ion-back-button>
+    </ion-buttons>
+    <ion-title>SYNRGY — Вправи</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ex-content">
+
+  <p class="subtitle">Клінічний каталог реабілітаційних вправ для плеча та руки.</p>
+
+  <div class="card-grid">
+    <ion-card
+      *ngFor="let ex of exercises"
+      class="ex-card"
+      [style.--accent]="ex.color"
+      (click)="open(ex)">
+
+      <!-- SVG thumbnail -->
+      <div class="svg-wrap" [innerHTML]="safe(ex.svg)"></div>
+
+      <ion-card-content>
+        <div class="ex-name">{{ ex.name }}</div>
+        <div class="ex-clinical">{{ ex.clinicalName }}</div>
+        <p class="ex-desc">{{ ex.shortDesc }}</p>
+
+        <div class="ex-footer">
+          <ion-badge color="success" class="ready-badge">✅ SYNRGY</ion-badge>
+          <span class="arrow">→</span>
+        </div>
+      </ion-card-content>
+
+    </ion-card>
+  </div>
+
+</ion-content>

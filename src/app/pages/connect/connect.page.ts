@@ -8,7 +8,7 @@ import {
   IonSpinner, IonBadge
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline } from 'ionicons/icons';
+import { bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline, fitnessOutline } from 'ionicons/icons';
 import { BleService, BleStatus } from '../../services/ble.service';
 
 @Component({
@@ -24,7 +24,7 @@ import { BleService, BleStatus } from '../../services/ble.service';
 export class ConnectPage {
 
   constructor(public ble: BleService, private router: Router) {
-    addIcons({ bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline });
+    addIcons({ bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline, fitnessOutline });
   }
 
   // ── Пристрій 1 (рука) ───────────────────────────────────────
@@ -45,5 +45,6 @@ export class ConnectPage {
   async onConnectBack(): Promise<void>    { await this.ble.connectBack(); }
   async onDisconnectBack(): Promise<void> { await this.ble.disconnectBack(); }
 
-  goToVisualize(): void { this.router.navigate(['/visualize']); }
+  goToVisualize(): void  { this.router.navigate(['/visualize']); }
+  goToExercises(): void  { this.router.navigate(['/exercises']); }
 }

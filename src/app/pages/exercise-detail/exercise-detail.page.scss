@@ -1,0 +1,165 @@
+// src/app/pages/exercise-detail/exercise-detail.page.scss
+
+.detail-content {
+  --background: #0d0d0d;
+  --color: #fff;
+}
+
+// ── Hero ──────────────────────────────────────────────────────
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 16px 16px;
+  border-bottom: 2px solid #333;
+}
+
+.hero-svg {
+  flex-shrink: 0;
+  width: 100px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.04);
+  border-radius: 12px;
+
+  svg { width: 80px; height: auto; }
+}
+
+.hero-text { flex: 1; }
+
+.ex-name {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 4px;
+  line-height: 1.2;
+}
+
+.ex-clinical {
+  font-size: 11px;
+  color: #777;
+  font-style: italic;
+  margin: 0 0 8px;
+}
+
+// ── Section cards ─────────────────────────────────────────────
+.section-card {
+  --background: #1a1a2e;
+  margin: 8px 12px 0;
+  border-radius: 12px;
+
+  ion-card-content { padding: 14px 16px; }
+}
+
+.synrgy-card {
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #e0e0e0;
+  margin: 0 0 10px;
+}
+
+.body-text {
+  font-size: 13px;
+  color: #bbb;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.list-item { margin-bottom: 4px; }
+
+// ── Steps ────────────────────────────────────────────────────
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.step-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-text {
+  font-size: 13px;
+  color: #ccc;
+  line-height: 1.5;
+}
+
+// ── ROM table ────────────────────────────────────────────────
+.rom-table { display: flex; flex-direction: column; gap: 2px; }
+
+.rom-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  &.odd { background: rgba(255,255,255,0.04); }
+}
+
+.rom-param { font-size: 12px; color: #999; flex: 1; }
+.rom-value { font-size: 13px; font-weight: 700; min-width: 80px; text-align: right; }
+
+// ── Dosage table ─────────────────────────────────────────────
+.dosage-table { display: flex; flex-direction: column; gap: 2px; }
+
+.dosage-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  font-size: 10px;
+  color: #666;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  letter-spacing: 0.4px;
+}
+
+.dosage-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #ccc;
+  gap: 4px;
+  &.odd { background: rgba(255,255,255,0.04); }
+}
+
+.profile-name { color: #e0e0e0; font-weight: 600; font-size: 11px; }
+
+// ── Feedback ─────────────────────────────────────────────────
+.feedback-item {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: flex-start;
+}
+
+.feedback-icon {
+  color: #42a5f5;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.feedback-text {
+  font-size: 13px;
+  color: #bbb;
+  line-height: 1.5;
+  font-style: italic;
+}

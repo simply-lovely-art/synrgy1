@@ -93,7 +93,7 @@
     </div>
   </div>
 
-  <!-- ── Перейти до візуалізації ───────────────────────────── -->
+  <!-- ── Навігація ─────────────────────────────────────────── -->
   <div class="btn-group">
     <ion-button
       expand="block"
@@ -101,6 +101,14 @@
       [disabled]="!isConnected"
       (click)="goToVisualize()">
       Відкрити 3D вигляд →
+    </ion-button>
+    <ion-button
+      expand="block"
+      color="medium"
+      fill="outline"
+      (click)="goToExercises()">
+      <ion-icon name="fitness-outline" slot="start"></ion-icon>
+      Каталог вправ
     </ion-button>
   </div>
 
