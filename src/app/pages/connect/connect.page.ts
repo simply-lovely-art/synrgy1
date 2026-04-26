@@ -8,7 +8,7 @@ import {
   IonSpinner, IonBadge
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { bluetooth, bluetoothOutline, close } from 'ionicons/icons';
+import { bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline } from 'ionicons/icons';
 import { BleService, BleStatus } from '../../services/ble.service';
 
 @Component({
@@ -24,7 +24,7 @@ import { BleService, BleStatus } from '../../services/ble.service';
 export class ConnectPage {
 
   constructor(public ble: BleService, private router: Router) {
-    addIcons({ bluetooth, bluetoothOutline, close });
+    addIcons({ bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline });
   }
 
   // ── Пристрій 1 (рука) ───────────────────────────────────────

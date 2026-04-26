@@ -13,16 +13,16 @@
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Пристрій 1: РУКА ──────────────────────────────────── -->
-  <div class="device-block">
+  <!-- ── Пристрій 1: ЛІВА РУКА ────────────────────────────── -->
+  <div class="device-block left">
     <div class="device-header">
       <ion-icon
         [name]="isConnected ? 'bluetooth' : 'bluetooth-outline'"
         [class.connected]="isConnected"
-        class="bt-icon">
+        class="bt-icon left-color">
       </ion-icon>
       <div class="device-info">
-        <span class="device-label">РУКА</span>
+        <span class="device-label">ЛІВА РУКА</span>
         <span class="device-name">{{ isConnected ? deviceName : 'Не підключено' }}</span>
       </div>
       <ion-badge [color]="isConnected ? 'success' : (status === 'error' ? 'danger' : 'medium')">
@@ -37,8 +37,8 @@
         [disabled]="isConnected || isScanning"
         (click)="onConnect()">
         <ion-spinner *ngIf="isScanning" name="dots" slot="start"></ion-spinner>
-        <ion-icon *ngIf="!isScanning" name="bluetooth" slot="start"></ion-icon>
-        {{ isScanning ? 'Підключення...' : 'Підключити' }}
+        <ion-icon *ngIf="!isScanning" name="hand-left-outline" slot="start"></ion-icon>
+        {{ isConnected ? deviceName : (isScanning ? 'Підключення...' : 'ЛІВА РУКА') }}
       </ion-button>
 
       <ion-button
@@ -53,16 +53,16 @@
     </div>
   </div>
 
-  <!-- ── Пристрій 2: СПИНА ─────────────────────────────────── -->
-  <div class="device-block">
+  <!-- ── Пристрій 2: ПРАВА РУКА ────────────────────────────── -->
+  <div class="device-block right">
     <div class="device-header">
       <ion-icon
         [name]="isConnectedBack ? 'bluetooth' : 'bluetooth-outline'"
         [class.connected]="isConnectedBack"
-        class="bt-icon">
+        class="bt-icon right-color">
       </ion-icon>
       <div class="device-info">
-        <span class="device-label">СПИНА</span>
+        <span class="device-label">ПРАВА РУКА</span>
         <span class="device-name">{{ isConnectedBack ? deviceNameBack : 'Не підключено' }}</span>
       </div>
       <ion-badge [color]="isConnectedBack ? 'success' : (statusBack === 'error' ? 'danger' : 'medium')">
@@ -73,12 +73,12 @@
     <div class="device-btns">
       <ion-button
         expand="block"
-        color="secondary"
+        color="tertiary"
         [disabled]="isConnectedBack || isScanningBack"
         (click)="onConnectBack()">
         <ion-spinner *ngIf="isScanningBack" name="dots" slot="start"></ion-spinner>
-        <ion-icon *ngIf="!isScanningBack" name="bluetooth" slot="start"></ion-icon>
-        {{ isScanningBack ? 'Підключення...' : 'Підключити' }}
+        <ion-icon *ngIf="!isScanningBack" name="hand-right-outline" slot="start"></ion-icon>
+        {{ isConnectedBack ? deviceNameBack : (isScanningBack ? 'Підключення...' : 'ПРАВА РУКА') }}
       </ion-button>
 
       <ion-button

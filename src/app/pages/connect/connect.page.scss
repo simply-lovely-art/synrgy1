@@ -27,8 +27,13 @@
   transition: color 0.3s ease;
   flex-shrink: 0;
 
-  &.connected { color: var(--ion-color-success); }
+  &.connected  { color: var(--ion-color-success); }
+  &.left-color { color: #42a5f5; }
+  &.right-color{ color: #ef6c00; }
 }
+
+.device-block.left  { border-left: 3px solid #42a5f5; }
+.device-block.right { border-left: 3px solid #ef6c00; }
 
 .device-info {
   flex: 1;
