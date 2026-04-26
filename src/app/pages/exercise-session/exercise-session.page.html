@@ -1,0 +1,137 @@
+<!-- src/app/pages/exercise-session/exercise-session.page.html -->
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/exercise-detail/{{ exercise?.id }}"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ exercise?.name || 'Сесія' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-badge [color]="bleConnected ? 'success' : 'medium'" class="ble-badge">
+        {{ bleConnected ? 'BLE ON' : 'BLE OFF' }}
+      </ion-badge>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="session-content" *ngIf="exercise as ex">
+
+  <!-- ══════ COMPLETED — підсумок ══════ -->
+  <div class="summary" *ngIf="phase === Phase.COMPLETED && result as r">
+    <div class="big-circle">
+      <ion-icon name="checkmark-circle"></ion-icon>
+      <div class="circle-text">
+        <div class="big-score">{{ r.averageScore }}</div>
+        <div class="big-label">середній FORM SCORE</div>
+      </div>
+    </div>
+
+    <ion-card class="summary-card">
+      <ion-card-content>
+        <h3>Підсумок сесії</h3>
+        <div class="sum-row"><span>Підходів</span><strong>{{ r.totalSets }}</strong></div>
+        <div class="sum-row"><span>Повторів</span><strong>{{ r.totalReps }}</strong></div>
+        <div class="sum-row"><span>Тривалість</span><strong>{{ (r.durationMs / 1000) | number:'1.0-0' }} с</strong></div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="summary-card">
+      <ion-card-content>
+        <h3>Score по повторах</h3>
+        <div class="chart-wrap">
+          <canvas #summaryCanvas></canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <div class="summary-actions">
+      <ion-button expand="block" color="primary" (click)="restart()">
+        <ion-icon name="refresh-outline" slot="start"></ion-icon>
+        Повторити вправу
+      </ion-button>
+      <ion-button expand="block" color="medium" fill="outline" (click)="goCatalog()">
+        <ion-icon name="list-outline" slot="start"></ion-icon>
+        Назад до каталогу
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- ══════ NORMAL FLOW (idle / active / resting) ══════ -->
+  <ng-container *ngIf="phase !== Phase.COMPLETED">
+
+    <!-- 3D arm viewer -->
+    <div class="arm-section">
+      <app-arm-viewer [height]="280"></app-arm-viewer>
+    </div>
+
+    <!-- Resting overlay -->
+    <ion-card class="rest-card" *ngIf="phase === Phase.RESTING">
+      <ion-card-content>
+        <div class="rest-title">Відпочинок</div>
+        <div class="rest-timer">{{ restRemain }} с</div>
+        <p class="rest-hint">Наступний підхід почнеться автоматично.</p>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Form score panel — тільки під час активного підходу/після першого повтору -->
+    <app-form-score-panel *ngIf="phase === Phase.ACTIVE"></app-form-score-panel>
+
+    <!-- Session stats -->
+    <div class="stats-row" *ngIf="phase !== Phase.IDLE">
+      <ion-card class="stat-card">
+        <ion-card-content>
+          <span class="stat-label">Підхід</span>
+          <span class="stat-value">{{ currentSet }} / {{ targetSets }}</span>
+        </ion-card-content>
+      </ion-card>
+      <ion-card class="stat-card">
+        <ion-card-content>
+          <span class="stat-label">Повтори</span>
+          <span class="stat-value">{{ currentReps }} / {{ targetReps }}</span>
+        </ion-card-content>
+      </ion-card>
+      <ion-card class="stat-card">
+        <ion-card-content>
+          <span class="stat-label">Час</span>
+          <span class="stat-value">{{ setTimer }}</span>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <!-- Heart rate monitor -->
+    <app-heart-rate-monitor></app-heart-rate-monitor>
+
+    <!-- Action buttons -->
+    <div class="action-row">
+      <ion-button
+        *ngIf="phase === Phase.IDLE"
+        expand="block" color="primary"
+        [disabled]="!bleConnected"
+        (click)="start()">
+        <ion-icon name="play-circle-outline" slot="start"></ion-icon>
+        Почати сесію
+      </ion-button>
+
+      <ion-button
+        *ngIf="phase === Phase.ACTIVE"
+        expand="block" color="warning"
+        (click)="endSet()">
+        <ion-icon name="pause-circle-outline" slot="start"></ion-icon>
+        Завершити підхід
+      </ion-button>
+
+      <ion-button
+        *ngIf="phase === Phase.ACTIVE || phase === Phase.RESTING"
+        expand="block" color="danger" fill="outline"
+        (click)="finish()">
+        <ion-icon name="stop-circle-outline" slot="start"></ion-icon>
+        Закінчити сесію
+      </ion-button>
+
+      <p *ngIf="phase === Phase.IDLE && !bleConnected" class="warn-msg">
+        ⚠ Спочатку підключи BLE пристрій на сторінці Connect.
+      </p>
+    </div>
+
+  </ng-container>
+
+</ion-content>

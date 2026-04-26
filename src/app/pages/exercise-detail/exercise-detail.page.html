@@ -20,6 +20,18 @@
     </div>
   </div>
 
+  <!-- ── Start session button ───────────────────────────────── -->
+  <div class="start-session-row">
+    <ion-button
+      expand="block"
+      color="primary"
+      [style.--background]="ex.color"
+      (click)="startSession()">
+      <ion-icon name="play-circle-outline" slot="start"></ion-icon>
+      Виконувати вправу
+    </ion-button>
+  </div>
+
   <!-- ── Heart-rate monitor (live BPM + zones + chart) ────── -->
   <app-heart-rate-monitor></app-heart-rate-monitor>
 

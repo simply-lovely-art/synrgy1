@@ -5,6 +5,19 @@
   --color: #fff;
 }
 
+// ── Start session button row ─────────────────────────────────
+.start-session-row {
+  padding: 12px 16px 4px;
+
+  ion-button {
+    --border-radius: 12px;
+    height: 48px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+  }
+}
+
 // ── Hero ──────────────────────────────────────────────────────
 .hero {
   display: flex;

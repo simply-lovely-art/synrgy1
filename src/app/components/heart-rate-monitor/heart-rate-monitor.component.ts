@@ -82,10 +82,15 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
     interval(500)
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
-        if (!this.profileReady) return;
-        const { age, sex } = this.profileSvc.profile;
-        this.zone = this.zonesSvc.getZone(this.bpm, age!, sex!);
-        this.bpmBuffer.push(this.bpm);
+        const p = this.profileSvc.profile;
+        if (!this.profileReady || !p.age || !p.sex) return;   // guard: профіль неповний
+        try {
+          this.zone = this.zonesSvc.getZone(this.bpm, p.age, p.sex);
+        } catch (e) {
+          // Якщо getZone кинула — залишаємо попередню зону (не крашимо UI)
+          console.warn('HeartRateMonitor getZone error:', e);
+        }
+        this.bpmBuffer.push(this.bpm || 0);
         if (this.bpmBuffer.length > this.BUFFER_SIZE) this.bpmBuffer.shift();
       });
   }

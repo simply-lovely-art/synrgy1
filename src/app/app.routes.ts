@@ -19,6 +19,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/exercise-detail/exercise-detail.page').then(m => m.ExerciseDetailPage),
   },
   {
+    path: 'exercise-session/:id',
+    loadComponent: () => import('./pages/exercise-session/exercise-session.page').then(m => m.ExerciseSessionPage),
+  },
+  {
     path: '',
     redirectTo: 'connect',
     pathMatch: 'full',

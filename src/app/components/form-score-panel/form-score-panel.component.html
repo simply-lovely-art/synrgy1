@@ -1,0 +1,49 @@
+<!-- src/app/components/form-score-panel/form-score-panel.component.html -->
+<ion-card class="form-card">
+  <ion-card-content>
+
+    <!-- Score header -->
+    <div class="score-header">
+      <div class="score-value-block">
+        <span class="score-value" [style.color]="scoreColor">{{ score }}</span>
+        <span class="score-suffix">/100</span>
+      </div>
+      <div class="score-meta">
+        <span class="score-title">FORM SCORE</span>
+        <span class="score-label" [style.color]="scoreColor">{{ scoreLabel }}</span>
+      </div>
+      <div class="rep-counter" [class.pop]="popAnim">
+        {{ session.currentReps$ | async }} / {{ targets.reps }}
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="bar-track">
+      <div class="bar-fill"
+           [style.width.%]="score"
+           [style.background]="scoreColor"></div>
+    </div>
+
+    <!-- Feedback -->
+    <p class="feedback">{{ feedback }}</p>
+
+    <!-- Live angle -->
+    <div class="live-angle" [class.in-range]="inRange">
+      <span class="la-current">{{ liveAngle }}°</span>
+      <span class="la-sep">/</span>
+      <span class="la-target">ціль: {{ targets.romMin }}–{{ targets.romMax }}°</span>
+    </div>
+
+    <!-- Per-rep history (last 5) -->
+    <div class="rep-dots" *ngIf="recentReps.length">
+      <div
+        class="rep-dot"
+        *ngFor="let r of recentReps; trackBy: trackByIdx"
+        [style.background]="r.color"
+        [title]="'Повтор ' + r.index + ': Score ' + r.total">
+        {{ r.total }}
+      </div>
+    </div>
+
+  </ion-card-content>
+</ion-card>

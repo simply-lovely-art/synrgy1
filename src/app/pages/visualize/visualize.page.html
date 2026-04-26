@@ -14,7 +14,8 @@
     <!-- ── Зона canvas (займає весь вільний простір) ────────── -->
     <div class="canvas-area">
 
-      <canvas #canvas class="three-canvas"></canvas>
+      <!-- Three.js arm viewer — extracted to standalone component -->
+      <app-arm-viewer class="full-viewer"></app-arm-viewer>
 
       <!-- Лівий лікоть (top-left поверх canvas) -->
       <div class="overlay top-left">
