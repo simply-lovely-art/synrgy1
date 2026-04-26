@@ -6,14 +6,16 @@ import {
 import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
-  IonBackButton, IonButtons
+  IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { arrowBack } from 'ionicons/icons';
-import { Subscription } from 'rxjs';
+import { Subscription, interval, Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import * as THREE from 'three';
 import { SynrgyService } from '../../services/synrgy.service';
-import { SynrgyPacket } from '../../models/synrgy-packet';
+import { BleService } from '../../services/ble.service';
+import { SynrgyPacket, RawImuData, ZERO_SENSOR } from '../../models/synrgy-packet';
 
 const DEG = Math.PI / 180;
 
@@ -23,7 +25,7 @@ const DEG = Math.PI / 180;
   imports: [
     CommonModule,
     IonContent, IonHeader, IonTitle, IonToolbar,
-    IonBackButton, IonButtons
+    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent
   ],
   templateUrl: './visualize.page.html',
   styleUrls:   ['./visualize.page.scss']
@@ -32,12 +34,22 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild('canvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
-  // ── Overlay data (updated from packet$) ────────────────────
+  // ── Overlay data (legacy — packet$ flow) ────────────────────
   bpm    = 0;
   spo2   = 0;
   finger = false;
   roll_s = 0; pitch_s = 0;
   roll_e = 0; pitch_e = 0;
+
+  // ── Реальні дані з BleService (polling 100ms) ────────────────
+  leftElbow  = 0;
+  rightElbow = 0;
+  wristL:  RawImuData = { ...ZERO_SENSOR };
+  wristR:  RawImuData = { ...ZERO_SENSOR };
+  forearmL: RawImuData = { ...ZERO_SENSOR };
+  forearmR: RawImuData = { ...ZERO_SENSOR };
+  connected = false;
+  private destroy$ = new Subject<void>();
 
   // ── Three.js ────────────────────────────────────────────────
   private renderer!: THREE.WebGLRenderer;
@@ -52,11 +64,28 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
   private sub!: Subscription;
   private resizeObserver!: ResizeObserver;
 
-  constructor(private synrgy: SynrgyService, private ngZone: NgZone) {
+  constructor(
+    private synrgy: SynrgyService,
+    private ble: BleService,
+    private ngZone: NgZone,
+  ) {
     addIcons({ arrowBack });
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    interval(100)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.leftElbow  = Math.round(this.ble.arm.elbowAngle);
+        this.rightElbow = Math.round(this.ble.armBack.elbowAngle);
+        this.wristL     = this.ble.arm.wrist;
+        this.wristR     = this.ble.armBack.wrist;
+        this.forearmL   = this.ble.arm.forearm;
+        this.forearmR   = this.ble.armBack.forearm;
+        this.connected  = this.ble.status$.value === 'connected'
+                       || this.ble.statusBack$.value === 'connected';
+      });
+  }
 
   ngAfterViewInit(): void {
     this.initScene();
@@ -70,6 +99,8 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
     cancelAnimationFrame(this.frameId);
     this.sub?.unsubscribe();
     this.resizeObserver?.disconnect();

@@ -65,3 +65,84 @@
 
   .seg { color: #aaa; min-width: 56px; }
 }
+
+// ── Кути ліктів у кутах екрана ────────────────────────────────
+.angle-value {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+}
+
+.angle-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+.left-color  { color: #42a5f5; }
+.right-color { color: #ef6c00; }
+
+// ── Бейдж "не підключені" ─────────────────────────────────────
+.status-overlay {
+  position: absolute;
+  bottom: calc(45% + 12px);
+  left: 0; right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+}
+
+// ── Картки сенсорів (2×2 grid знизу) ─────────────────────────
+.sensor-grid {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 8px;
+  background: linear-gradient(to bottom, transparent, rgba(13,13,26,0.92));
+}
+
+.sensor-panel {
+  margin: 0;
+  border-radius: 8px;
+  --background: rgba(20, 20, 40, 0.9);
+
+  ion-card-content { padding: 8px 10px; }
+
+  .panel-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #888;
+    margin-bottom: 1px;
+  }
+
+  .panel-subtitle {
+    font-size: 9px;
+    color: #555;
+    margin-bottom: 5px;
+  }
+
+  .axis-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .ax { color: #e53935; }
+  .ay { color: #43a047; }
+  .az { color: #1e88e5; }
+}
+
+.panel-left-forearm  { border-top: 3px solid #42a5f5; }
+.panel-left-wrist    { border-top: 3px solid #29b6f6; }
+.panel-right-forearm { border-top: 3px solid #ef6c00; }
+.panel-right-wrist   { border-top: 3px solid #ffa726; }
