@@ -73,6 +73,7 @@ export class HistoryPage implements OnInit, OnDestroy, AfterViewInit {
     try {
       this.records = await this.history.getAll();
       this.stats   = await this.history.getStats();
+      console.log('stats:', this.stats);
     } catch (e) {
       console.error('History load error:', e);
       this.records = [];
