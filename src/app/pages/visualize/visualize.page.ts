@@ -78,12 +78,11 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
       .subscribe(() => {
         this.leftElbow  = Math.round(this.ble.arm.elbowAngle);
         this.rightElbow = Math.round(this.ble.armBack.elbowAngle);
-        this.wristL     = this.ble.arm.wrist;
-        this.wristR     = this.ble.armBack.wrist;
-        this.forearmL   = this.ble.arm.forearm;
-        this.forearmR   = this.ble.armBack.forearm;
-        this.connected  = this.ble.status$.value === 'connected'
-                       || this.ble.statusBack$.value === 'connected';
+        this.wristL     = { ...this.ble.arm.wrist };
+        this.wristR     = { ...this.ble.armBack.wrist };
+        this.forearmL   = { ...this.ble.arm.forearm };
+        this.forearmR   = { ...this.ble.armBack.forearm };
+        this.connected  = this.ble.isConnected || this.ble.isConnectedBack;
       });
   }
 

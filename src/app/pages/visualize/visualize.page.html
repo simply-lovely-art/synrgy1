@@ -9,78 +9,86 @@
 </ion-header>
 
 <ion-content class="visualize-content">
+  <div class="visualize-wrapper">
 
-  <!-- Three.js canvas — fills full area -->
-  <canvas #canvas class="three-canvas"></canvas>
+    <!-- ── Зона canvas (займає весь вільний простір) ────────── -->
+    <div class="canvas-area">
 
-  <!-- Лівий лікоть (top-left) -->
-  <div class="overlay top-left">
-    <div class="angle-value left-color">{{ leftElbow }}°</div>
-    <div class="angle-label">Лівий лікоть</div>
+      <canvas #canvas class="three-canvas"></canvas>
+
+      <!-- Лівий лікоть (top-left поверх canvas) -->
+      <div class="overlay top-left">
+        <div class="angle-value left-color">{{ leftElbow }}°</div>
+        <div class="angle-label">Лівий лікоть</div>
+      </div>
+
+      <!-- Правий лікоть (top-right поверх canvas) -->
+      <div class="overlay top-right">
+        <div class="angle-value right-color">{{ rightElbow }}°</div>
+        <div class="angle-label">Правий лікоть</div>
+      </div>
+
+      <!-- Бейдж "не підключені" (по центру canvas) -->
+      <div *ngIf="!connected" class="status-overlay">
+        <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
+      </div>
+
+    </div>
+
+    <!-- ── Картки сенсорів (нижній блок, не поверх canvas) ──── -->
+    <div class="bottom-panel">
+      <div class="sensor-grid">
+
+        <ion-card class="sensor-panel panel-left-forearm">
+          <ion-card-content>
+            <div class="panel-title">Ліве передпліччя</div>
+            <div class="panel-subtitle">Датчик 2</div>
+            <div class="axis-row">
+              <span class="ax">X {{ forearmL.ax | number:'1.2-2' }}</span>
+              <span class="ay">Y {{ forearmL.ay | number:'1.2-2' }}</span>
+              <span class="az">Z {{ forearmL.az | number:'1.2-2' }}</span>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+        <ion-card class="sensor-panel panel-left-wrist">
+          <ion-card-content>
+            <div class="panel-title">Ліве зап'ястя</div>
+            <div class="panel-subtitle">Датчик 1</div>
+            <div class="axis-row">
+              <span class="ax">X {{ wristL.ax | number:'1.2-2' }}</span>
+              <span class="ay">Y {{ wristL.ay | number:'1.2-2' }}</span>
+              <span class="az">Z {{ wristL.az | number:'1.2-2' }}</span>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+        <ion-card class="sensor-panel panel-right-forearm">
+          <ion-card-content>
+            <div class="panel-title">Праве передпліччя</div>
+            <div class="panel-subtitle">Датчик 2</div>
+            <div class="axis-row">
+              <span class="ax">X {{ forearmR.ax | number:'1.2-2' }}</span>
+              <span class="ay">Y {{ forearmR.ay | number:'1.2-2' }}</span>
+              <span class="az">Z {{ forearmR.az | number:'1.2-2' }}</span>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+        <ion-card class="sensor-panel panel-right-wrist">
+          <ion-card-content>
+            <div class="panel-title">Праве зап'ястя</div>
+            <div class="panel-subtitle">Датчик 1</div>
+            <div class="axis-row">
+              <span class="ax">X {{ wristR.ax | number:'1.2-2' }}</span>
+              <span class="ay">Y {{ wristR.ay | number:'1.2-2' }}</span>
+              <span class="az">Z {{ wristR.az | number:'1.2-2' }}</span>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+      </div>
+    </div>
+
   </div>
-
-  <!-- Правий лікоть (top-right) -->
-  <div class="overlay top-right">
-    <div class="angle-value right-color">{{ rightElbow }}°</div>
-    <div class="angle-label">Правий лікоть</div>
-  </div>
-
-  <!-- Бейдж "не підключені" — по центру знизу canvas -->
-  <div *ngIf="!connected" class="status-overlay">
-    <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
-  </div>
-
-  <!-- 4 картки сенсорів — знизу екрану -->
-  <div class="sensor-grid">
-
-    <ion-card class="sensor-panel panel-left-forearm">
-      <ion-card-content>
-        <div class="panel-title">Ліве передпліччя</div>
-        <div class="panel-subtitle">Датчик 2</div>
-        <div class="axis-row">
-          <span class="ax">X {{ forearmL.ax | number:'1.2-2' }}</span>
-          <span class="ay">Y {{ forearmL.ay | number:'1.2-2' }}</span>
-          <span class="az">Z {{ forearmL.az | number:'1.2-2' }}</span>
-        </div>
-      </ion-card-content>
-    </ion-card>
-
-    <ion-card class="sensor-panel panel-left-wrist">
-      <ion-card-content>
-        <div class="panel-title">Ліве зап'ястя</div>
-        <div class="panel-subtitle">Датчик 1</div>
-        <div class="axis-row">
-          <span class="ax">X {{ wristL.ax | number:'1.2-2' }}</span>
-          <span class="ay">Y {{ wristL.ay | number:'1.2-2' }}</span>
-          <span class="az">Z {{ wristL.az | number:'1.2-2' }}</span>
-        </div>
-      </ion-card-content>
-    </ion-card>
-
-    <ion-card class="sensor-panel panel-right-forearm">
-      <ion-card-content>
-        <div class="panel-title">Праве передпліччя</div>
-        <div class="panel-subtitle">Датчик 2</div>
-        <div class="axis-row">
-          <span class="ax">X {{ forearmR.ax | number:'1.2-2' }}</span>
-          <span class="ay">Y {{ forearmR.ay | number:'1.2-2' }}</span>
-          <span class="az">Z {{ forearmR.az | number:'1.2-2' }}</span>
-        </div>
-      </ion-card-content>
-    </ion-card>
-
-    <ion-card class="sensor-panel panel-right-wrist">
-      <ion-card-content>
-        <div class="panel-title">Праве зап'ястя</div>
-        <div class="panel-subtitle">Датчик 1</div>
-        <div class="axis-row">
-          <span class="ax">X {{ wristR.ax | number:'1.2-2' }}</span>
-          <span class="ay">Y {{ wristR.ay | number:'1.2-2' }}</span>
-          <span class="az">Z {{ wristR.az | number:'1.2-2' }}</span>
-        </div>
-      </ion-card-content>
-    </ion-card>
-
-  </div>
-
 </ion-content>

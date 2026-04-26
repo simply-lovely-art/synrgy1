@@ -5,7 +5,20 @@
   --padding-end: 0;
   --padding-top: 0;
   --padding-bottom: 0;
+  --overflow: hidden;
+}
+
+.visualize-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.canvas-area {
+  flex: 1;
   position: relative;
+  overflow: hidden;
+  min-height: 0;   // дозволяє flex-item стискатись нижче свого content-size
 }
 
 .three-canvas {
@@ -14,6 +27,11 @@
   height: 100%;
   position: absolute;
   top: 0; left: 0;
+}
+
+.bottom-panel {
+  flex-shrink: 0;
+  background: #0a0a0f;
 }
 
 .overlay {
@@ -88,23 +106,20 @@
 // ── Бейдж "не підключені" ─────────────────────────────────────
 .status-overlay {
   position: absolute;
-  bottom: calc(45% + 12px);
+  top: 50%;
   left: 0; right: 0;
+  transform: translateY(-50%);
   z-index: 10;
   display: flex;
   justify-content: center;
 }
 
-// ── Картки сенсорів (2×2 grid знизу) ─────────────────────────
+// ── Картки сенсорів (2×2 grid в bottom-panel) ────────────────
 .sensor-grid {
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  z-index: 10;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 8px;
-  background: linear-gradient(to bottom, transparent, rgba(13,13,26,0.92));
 }
 
 .sensor-panel {
