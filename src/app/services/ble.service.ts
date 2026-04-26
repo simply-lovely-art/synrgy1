@@ -31,6 +31,10 @@ export class BleService {
   arm:     ArmState = newArmState();   // пристрій 1 (рука)
   armBack: ArmState = newArmState();   // пристрій 2 (спина)
 
+  // ── Прості boolean-прапорці підключення ──────────────────────
+  isConnected     = false;
+  isConnectedBack = false;
+
   constructor(private synrgy: SynrgyService) {}
 
   // ── Scan + Connect ─────────────────────────────────────────
@@ -63,6 +67,7 @@ export class BleService {
         }
       );
 
+      this.isConnected = true;
       this.status$.next('connected');
     } catch (err) {
       console.error('BLE connect error:', err);
@@ -81,6 +86,7 @@ export class BleService {
   }
 
   private onDisconnect(): void {
+    this.isConnected = false;
     this.deviceId = null;
     this.deviceName$.next('');
     this.synrgy.reset();
@@ -118,6 +124,7 @@ export class BleService {
         }
       );
 
+      this.isConnectedBack = true;
       this.statusBack$.next('connected');
     } catch (err) {
       console.error('[back] BLE connect error:', err);
@@ -135,6 +142,7 @@ export class BleService {
   }
 
   private onDisconnectBack(): void {
+    this.isConnectedBack = false;
     this.deviceIdBack = null;
     this.deviceNameBack$.next('');
     this.rawBack$.next(null);
