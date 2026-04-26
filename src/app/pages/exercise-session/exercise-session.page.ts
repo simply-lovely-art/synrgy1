@@ -10,7 +10,7 @@ import {
 import { addIcons } from 'ionicons';
 import {
   playCircleOutline, pauseCircleOutline, stopCircleOutline,
-  refreshOutline, listOutline, checkmarkCircle,
+  refreshOutline, listOutline, checkmarkCircle, save, timeOutline,
 } from 'ionicons/icons';
 import { Subject, interval } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -18,8 +18,10 @@ import { takeUntil } from 'rxjs/operators';
 import { EXERCISES } from '../../data/exercises.data';
 import { Exercise } from '../../models/exercise.model';
 import {
-  ExerciseSessionService, SessionPhase, SessionResult, RepScore,
+  ExerciseSessionService, SessionPhase, SessionResult,
 } from '../../services/exercise-session.service';
+import { SessionHistoryService } from '../../services/session-history.service';
+import { SynrgyService } from '../../services/synrgy.service';
 import { BleService } from '../../services/ble.service';
 
 import { ArmViewerComponent } from '../../components/arm-viewer/arm-viewer.component';
@@ -55,8 +57,11 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
   // Connection
   bleConnected = false;
 
-  // Final result
+  // Final result + save state
   result: SessionResult | null = null;
+  saving = false;
+  saved  = false;
+  saveError = '';
 
   readonly Phase = SessionPhase;   // expose enum to template
 
@@ -68,10 +73,12 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
     private route: ActivatedRoute,
     private router: Router,
     private ble: BleService,
+    private synrgy: SynrgyService,
+    private history: SessionHistoryService,
   ) {
     addIcons({
       playCircleOutline, pauseCircleOutline, stopCircleOutline,
-      refreshOutline, listOutline, checkmarkCircle,
+      refreshOutline, listOutline, checkmarkCircle, save, timeOutline,
     });
   }
 
@@ -114,6 +121,13 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         this.bleConnected = this.ble.isConnected || this.ble.isConnectedBack;
+      });
+
+    // Feed BPM до сесії для розрахунку avgBpm
+    this.synrgy.packet$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(p => {
+        if (p?.health?.bpm) this.session.addBpmReading(p.health.bpm);
       });
   }
 
@@ -158,12 +172,36 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
   restart(): void {
     if (!this.exercise) return;
     this.result = null;
+    this.saved  = false;
+    this.saving = false;
+    this.saveError = '';
     this.session.startSession(this.exercise);
   }
 
   goCatalog(): void {
     this.session.resetSession();
     this.router.navigate(['/exercises']);
+  }
+
+  // ── Persist current result to history (IndexedDB) ──────────
+  async saveResult(): Promise<void> {
+    if (!this.result || this.saved || this.saving) return;
+    this.saving = true;
+    this.saveError = '';
+    try {
+      await this.history.save(this.result);
+      this.saved = true;
+    } catch (e) {
+      console.error('Failed to save session:', e);
+      this.saveError = 'Помилка збереження';
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  goHistory(): void {
+    this.session.resetSession();
+    this.router.navigate(['/history']);
   }
 
   // ── Summary chart (Canvas 2D) ───────────────────────────────

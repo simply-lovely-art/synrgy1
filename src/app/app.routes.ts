@@ -23,6 +23,14 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/exercise-session/exercise-session.page').then(m => m.ExerciseSessionPage),
   },
   {
+    path: 'history',
+    loadComponent: () => import('./pages/history/history.page').then(m => m.HistoryPage),
+  },
+  {
+    path: 'history/:id',
+    loadComponent: () => import('./pages/session-detail/session-detail.page').then(m => m.SessionDetailPage),
+  },
+  {
     path: '',
     redirectTo: 'connect',
     pathMatch: 'full',

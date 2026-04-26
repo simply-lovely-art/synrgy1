@@ -1,0 +1,93 @@
+<!-- src/app/pages/history/history.page.html -->
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/connect"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Мої тренування</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="hist-content">
+
+  <!-- Stats summary -->
+  <div class="stats-grid" *ngIf="stats as s">
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <span class="num">{{ s.totalSessions }}</span>
+        <span class="lbl">Сесій</span>
+      </ion-card-content>
+    </ion-card>
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <span class="num">{{ s.totalReps }}</span>
+        <span class="lbl">Повторів</span>
+      </ion-card-content>
+    </ion-card>
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <span class="num accent">{{ s.avgFormScore }}</span>
+        <span class="lbl">Сер. score</span>
+      </ion-card-content>
+    </ion-card>
+    <ion-card class="stat-card">
+      <ion-card-content>
+        <span class="num streak">
+          <ion-icon name="flame-outline"></ion-icon>
+          {{ s.streakDays }}
+        </span>
+        <span class="lbl">Серія днів</span>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Progress chart -->
+  <ion-card class="chart-card" *ngIf="!loading">
+    <ion-card-content>
+      <h3 class="chart-title">Прогрес — останні 14 днів</h3>
+      <div class="chart-host">
+        <canvas #chartCanvas></canvas>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Filter tabs -->
+  <ion-segment
+    *ngIf="records.length"
+    [(ngModel)]="filter"
+    (ionChange)="setFilter(filter)"
+    class="filter-segment">
+    <ion-segment-button value="all"><ion-label>Всі</ion-label></ion-segment-button>
+    <ion-segment-button value="week"><ion-label>Тиждень</ion-label></ion-segment-button>
+    <ion-segment-button value="month"><ion-label>Місяць</ion-label></ion-segment-button>
+  </ion-segment>
+
+  <!-- Loading state -->
+  <p *ngIf="loading" class="loading-msg">Завантаження…</p>
+
+  <!-- List -->
+  <div class="list-wrap" *ngIf="!loading && filtered.length">
+    <app-session-card
+      *ngFor="let r of filtered"
+      [record]="r"
+      (clicked)="openSession($event)">
+    </app-session-card>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty" *ngIf="!loading && !records.length">
+    <div class="empty-icon">💪</div>
+    <h2>Ще немає тренувань</h2>
+    <p>Виконай першу вправу щоб побачити прогрес тут.</p>
+    <ion-button color="primary" (click)="goCatalog()">
+      <ion-icon name="list-outline" slot="start"></ion-icon>
+      До каталогу вправ
+    </ion-button>
+  </div>
+
+  <!-- No matches for filter -->
+  <div class="empty small" *ngIf="!loading && records.length && !filtered.length">
+    <p>За обраний період сесій немає.</p>
+  </div>
+
+</ion-content>

@@ -1,0 +1,119 @@
+<!-- src/app/pages/session-detail/session-detail.page.html -->
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/history"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ record?.exerciseName || 'Сесія' }}</ion-title>
+    <ion-buttons slot="end" *ngIf="record">
+      <ion-button color="danger" (click)="askDelete()">
+        <ion-icon name="trash" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="sd-content" *ngIf="record as r">
+
+  <!-- Date subtitle -->
+  <div class="date-row">{{ formatDate(r.date) }}</div>
+
+  <!-- Summary row (4 cards) -->
+  <div class="summary-grid">
+    <ion-card class="sum-card">
+      <ion-card-content>
+        <span class="num" [style.color]="scoreColor(r.avgFormScore)">{{ r.avgFormScore }}</span>
+        <span class="lbl">Сер. score</span>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="sum-card">
+      <ion-card-content>
+        <span class="num">{{ r.totalReps }}</span>
+        <span class="lbl">Повторів</span>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="sum-card">
+      <ion-card-content>
+        <span class="num">{{ formatDuration(r.durationSec) }}</span>
+        <span class="lbl">Тривалість</span>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="sum-card">
+      <ion-card-content>
+        <span class="num">
+          <ion-icon name="heart-outline"></ion-icon>
+          {{ r.avgBpm || '--' }}
+        </span>
+        <span class="lbl">Сер. пульс</span>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Bar chart -->
+  <ion-card class="chart-card">
+    <ion-card-content>
+      <h3 class="chart-title">Score по повторах</h3>
+      <div class="bars-host">
+        <canvas #barCanvas></canvas>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Per-set accordion -->
+  <ion-accordion-group multiple="true" class="sets-accordion">
+    <ion-accordion *ngFor="let set of r.sets" [value]="'set-' + set.setIndex">
+      <ion-item slot="header" color="dark">
+        <ion-label>
+          <span class="set-title">Підхід {{ set.setIndex }}</span>
+          <span class="set-meta">{{ set.reps.length }} повт. — avg {{ set.avgScore }}</span>
+        </ion-label>
+        <span class="set-score" slot="end" [style.color]="scoreColor(set.avgScore)">
+          {{ set.avgScore }}
+        </span>
+      </ion-item>
+
+      <div slot="content" class="set-content">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Score</th>
+              <th>ROM</th>
+              <th>Плавн.</th>
+              <th>Пік</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rep of set.reps">
+              <td>{{ rep.index }}</td>
+              <td><strong [style.color]="scoreColor(rep.totalScore)">{{ rep.totalScore }}</strong></td>
+              <td>{{ rep.romScore }}</td>
+              <td>{{ rep.smoothnessScore }}</td>
+              <td>{{ rep.peakAngle }}°</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ion-accordion>
+  </ion-accordion-group>
+
+  <div style="height: 32px;"></div>
+
+</ion-content>
+
+<!-- Loading / empty -->
+<ion-content class="sd-content" *ngIf="!record && !loading">
+  <p class="not-found">Сесію не знайдено.</p>
+</ion-content>
+
+<!-- Delete confirmation -->
+<ion-alert
+  [isOpen]="showDeleteAlert"
+  header="Видалити цю сесію?"
+  message="Цю дію не можна скасувати."
+  [buttons]="alertButtons"
+  (didDismiss)="showDeleteAlert = false">
+</ion-alert>

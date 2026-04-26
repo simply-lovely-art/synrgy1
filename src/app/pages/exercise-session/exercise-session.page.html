@@ -44,10 +44,25 @@
     </ion-card>
 
     <div class="summary-actions">
-      <ion-button expand="block" color="primary" (click)="restart()">
+      <ion-button expand="block"
+        [color]="saved ? 'success' : 'primary'"
+        [disabled]="saving || saved"
+        (click)="saveResult()">
+        <ion-icon [name]="saved ? 'checkmark-circle' : 'save'" slot="start"></ion-icon>
+        {{ saving ? 'Збереження...' : (saved ? 'Збережено' : 'Зберегти результат') }}
+      </ion-button>
+      <p *ngIf="saveError" class="save-err">{{ saveError }}</p>
+
+      <ion-button expand="block" color="tertiary" fill="outline" (click)="goHistory()">
+        <ion-icon name="time-outline" slot="start"></ion-icon>
+        Переглянути історію
+      </ion-button>
+
+      <ion-button expand="block" color="primary" fill="outline" (click)="restart()">
         <ion-icon name="refresh-outline" slot="start"></ion-icon>
         Повторити вправу
       </ion-button>
+
       <ion-button expand="block" color="medium" fill="outline" (click)="goCatalog()">
         <ion-icon name="list-outline" slot="start"></ion-icon>
         Назад до каталогу

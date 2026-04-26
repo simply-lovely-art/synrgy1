@@ -22,7 +22,8 @@ export interface ExerciseTargets {
 
 // ── Per-rep score ───────────────────────────────────────────
 export interface RepScore {
-  index:        number;       // 1-based
+  index:        number;       // 1-based across whole session
+  setIndex:     number;       // 1-based — у якому підході зафіксовано повтор
   peakAngle:    number;
   romScore:     number;       // 0..100
   smoothness:   number;       // 0..100
@@ -39,6 +40,7 @@ export interface SessionResult {
   totalSets:    number;
   averageScore: number;
   durationMs:   number;
+  avgBpm:       number;       // середнє BPM за сесію (0 якщо немає даних)
   history:      RepScore[];
 }
 
@@ -70,6 +72,13 @@ export class ExerciseSessionService {
   // Other side peak (for symmetry)
   private otherPeakAngle = 0;
 
+  // BPM aggregation
+  private bpmSum   = 0;
+  private bpmCount = 0;
+
+  // Session start (для durationSec)
+  private sessionStartTs = 0;
+
   // Rest timer interval id
   private restIntervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -81,7 +90,18 @@ export class ExerciseSessionService {
     this.lastRep$.next(null);
     this.currentSet$.next(0);
     this.currentReps$.next(0);
+    this.bpmSum = 0;
+    this.bpmCount = 0;
+    this.sessionStartTs = Date.now();
     this.startSet();
+  }
+
+  // ── BPM aggregation (call from page on each new packet) ────
+  addBpmReading(bpm: number): void {
+    if (bpm > 0 && this.phase$.value === SessionPhase.ACTIVE) {
+      this.bpmSum   += bpm;
+      this.bpmCount += 1;
+    }
   }
 
   startSet(): void {
@@ -104,13 +124,18 @@ export class ExerciseSessionService {
     const avg = history.length
       ? Math.round(history.reduce((s, r) => s + r.total, 0) / history.length)
       : 0;
+    const avgBpm = this.bpmCount > 0
+      ? Math.round(this.bpmSum / this.bpmCount)
+      : 0;
+    const startTs = this.sessionStartTs > 0 ? this.sessionStartTs : this.setStart$.value;
     const result: SessionResult = {
       exerciseId:   this.exercise?.id   ?? '',
       exerciseName: this.exercise?.name ?? '',
       totalReps:    history.length,
       totalSets:    this.currentSet$.value,
       averageScore: avg,
-      durationMs:   Date.now() - this.setStart$.value,
+      durationMs:   Date.now() - startTs,
+      avgBpm,
       history:      [...history],
     };
     this.phase$.next(SessionPhase.COMPLETED);
@@ -215,12 +240,13 @@ export class ExerciseSessionService {
 
     return {
       index:      this.repHistory$.value.length + 1,
+      setIndex:   this.currentSet$.value,
       peakAngle:  Math.round(peak),
       romScore:   Math.round(romScore),
       smoothness: Math.round(smoothness),
       symmetry:   Math.round(symmetry),
       total,
-      durationMs: Math.round(this.repAngles.length * 100),  // approx, samples ~100ms apart
+      durationMs: Math.round(this.repAngles.length * 100),
     };
   }
 

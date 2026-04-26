@@ -1,0 +1,154 @@
+// src/app/pages/session-detail/session-detail.page.scss
+
+.sd-content {
+  --background: #0d0d0d;
+  --color: #fff;
+}
+
+.date-row {
+  font-size: 12px;
+  color: #888;
+  text-align: center;
+  padding: 12px 16px 4px;
+  letter-spacing: 0.4px;
+}
+
+// ── Summary grid ─────────────────────────────────────────────
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 6px;
+  padding: 8px 12px 4px;
+}
+
+.sum-card {
+  --background: #1a1a2e;
+  margin: 0;
+  border-radius: 10px;
+
+  ion-card-content {
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+  }
+
+  .num {
+    font-size: 18px;
+    font-weight: 800;
+    color: #e0e0e0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    ion-icon {
+      font-size: 16px;
+      color: #ef5350;
+    }
+  }
+
+  .lbl {
+    font-size: 9px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+  }
+}
+
+// ── Chart card ───────────────────────────────────────────────
+.chart-card {
+  --background: #1a1a2e;
+  margin: 8px 12px;
+  border-radius: 12px;
+
+  ion-card-content { padding: 12px 14px; }
+
+  .chart-title {
+    font-size: 12px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin: 0 0 8px;
+  }
+}
+
+.bars-host {
+  width: 100%;
+  height: 180px;
+  background: #121212;
+  border-radius: 8px;
+
+  canvas { display: block; }
+}
+
+// ── Sets accordion ───────────────────────────────────────────
+.sets-accordion {
+  margin: 8px 12px 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.set-title {
+  font-weight: 700;
+  font-size: 14px;
+  display: block;
+  color: #e0e0e0;
+}
+
+.set-meta {
+  font-size: 11px;
+  color: #888;
+  display: block;
+  margin-top: 2px;
+}
+
+.set-score {
+  font-size: 18px;
+  font-weight: 800;
+  margin-right: 8px;
+}
+
+.set-content {
+  background: #16162a;
+  padding: 8px 12px;
+}
+
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+
+  th {
+    text-align: left;
+    color: #888;
+    font-weight: 700;
+    padding: 4px 6px;
+    text-transform: uppercase;
+    font-size: 9px;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #2a2a3a;
+  }
+
+  td {
+    padding: 6px;
+    color: #ccc;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  th:not(:first-child),
+  td:not(:first-child) { text-align: center; }
+
+  td:nth-child(5) { font-family: 'Courier New', monospace; color: #aaa; }
+}
+
+.not-found {
+  text-align: center;
+  padding: 60px 16px;
+  color: #888;
+  font-size: 14px;
+}
