@@ -87,6 +87,10 @@ export class VisualizePage implements OnInit, AfterViewInit, OnDestroy {
         this.forearmR   = { ...this.ble.armBack.forearm };
         this.connected  = this.ble.isConnected || this.ble.isConnectedBack;
       });
+
+    this.synrgy.packet$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(p => { if (p) this.bpm = p.health.bpm; });
   }
 
   ngAfterViewInit(): void {
