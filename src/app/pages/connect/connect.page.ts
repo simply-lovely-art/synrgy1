@@ -27,13 +27,23 @@ export class ConnectPage {
     addIcons({ bluetooth, bluetoothOutline, close });
   }
 
-  get status(): BleStatus { return this.ble.status$.value; }
-  get deviceName(): string { return this.ble.deviceName$.value; }
-  get isConnected(): boolean { return this.status === 'connected'; }
-  get isScanning(): boolean  { return this.status === 'scanning' || this.status === 'connecting'; }
+  // ── Пристрій 1 (рука) ───────────────────────────────────────
+  get status(): BleStatus   { return this.ble.status$.value; }
+  get deviceName(): string  { return this.ble.deviceName$.value; }
+  get isConnected(): boolean  { return this.status === 'connected'; }
+  get isScanning(): boolean   { return this.status === 'scanning' || this.status === 'connecting'; }
 
   async onConnect(): Promise<void>    { await this.ble.connect(); }
   async onDisconnect(): Promise<void> { await this.ble.disconnect(); }
+
+  // ── Пристрій 2 (спина) ──────────────────────────────────────
+  get statusBack(): BleStatus  { return this.ble.statusBack$.value; }
+  get deviceNameBack(): string { return this.ble.deviceNameBack$.value; }
+  get isConnectedBack(): boolean { return this.statusBack === 'connected'; }
+  get isScanningBack(): boolean  { return this.statusBack === 'scanning' || this.statusBack === 'connecting'; }
+
+  async onConnectBack(): Promise<void>    { await this.ble.connectBack(); }
+  async onDisconnectBack(): Promise<void> { await this.ble.disconnectBack(); }
 
   goToVisualize(): void { this.router.navigate(['/visualize']); }
 }

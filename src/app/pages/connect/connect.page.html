@@ -7,53 +7,100 @@
 
 <ion-content class="connect-content">
 
-  <div class="status-section">
-    <ion-icon
-      [name]="isConnected ? 'bluetooth' : 'bluetooth-outline'"
-      [class.connected]="isConnected"
-      class="bt-icon">
-    </ion-icon>
-
-    <h2>{{ isConnected ? deviceName : 'Not connected' }}</h2>
-
-    <ion-badge [color]="isConnected ? 'success' : (status === 'error' ? 'danger' : 'medium')">
-      {{ status | uppercase }}
-    </ion-badge>
-  </div>
-
   <ion-card>
     <ion-card-content>
-      <p>Make sure your <strong>XIAO ESP32S3 Plus</strong> is powered on and streaming.</p>
+      <p>Увімкни ESP32 пристрої та підключи по черзі.</p>
     </ion-card-content>
   </ion-card>
 
+  <!-- ── Пристрій 1: РУКА ──────────────────────────────────── -->
+  <div class="device-block">
+    <div class="device-header">
+      <ion-icon
+        [name]="isConnected ? 'bluetooth' : 'bluetooth-outline'"
+        [class.connected]="isConnected"
+        class="bt-icon">
+      </ion-icon>
+      <div class="device-info">
+        <span class="device-label">РУКА</span>
+        <span class="device-name">{{ isConnected ? deviceName : 'Не підключено' }}</span>
+      </div>
+      <ion-badge [color]="isConnected ? 'success' : (status === 'error' ? 'danger' : 'medium')">
+        {{ status | uppercase }}
+      </ion-badge>
+    </div>
+
+    <div class="device-btns">
+      <ion-button
+        expand="block"
+        color="primary"
+        [disabled]="isConnected || isScanning"
+        (click)="onConnect()">
+        <ion-spinner *ngIf="isScanning" name="dots" slot="start"></ion-spinner>
+        <ion-icon *ngIf="!isScanning" name="bluetooth" slot="start"></ion-icon>
+        {{ isScanning ? 'Підключення...' : 'Підключити' }}
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        color="danger"
+        fill="outline"
+        [disabled]="!isConnected"
+        (click)="onDisconnect()">
+        <ion-icon name="close" slot="start"></ion-icon>
+        Відключити
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- ── Пристрій 2: СПИНА ─────────────────────────────────── -->
+  <div class="device-block">
+    <div class="device-header">
+      <ion-icon
+        [name]="isConnectedBack ? 'bluetooth' : 'bluetooth-outline'"
+        [class.connected]="isConnectedBack"
+        class="bt-icon">
+      </ion-icon>
+      <div class="device-info">
+        <span class="device-label">СПИНА</span>
+        <span class="device-name">{{ isConnectedBack ? deviceNameBack : 'Не підключено' }}</span>
+      </div>
+      <ion-badge [color]="isConnectedBack ? 'success' : (statusBack === 'error' ? 'danger' : 'medium')">
+        {{ statusBack | uppercase }}
+      </ion-badge>
+    </div>
+
+    <div class="device-btns">
+      <ion-button
+        expand="block"
+        color="secondary"
+        [disabled]="isConnectedBack || isScanningBack"
+        (click)="onConnectBack()">
+        <ion-spinner *ngIf="isScanningBack" name="dots" slot="start"></ion-spinner>
+        <ion-icon *ngIf="!isScanningBack" name="bluetooth" slot="start"></ion-icon>
+        {{ isScanningBack ? 'Підключення...' : 'Підключити' }}
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        color="danger"
+        fill="outline"
+        [disabled]="!isConnectedBack"
+        (click)="onDisconnectBack()">
+        <ion-icon name="close" slot="start"></ion-icon>
+        Відключити
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- ── Перейти до візуалізації ───────────────────────────── -->
   <div class="btn-group">
-    <ion-button
-      expand="block"
-      color="primary"
-      [disabled]="isConnected || isScanning"
-      (click)="onConnect()">
-      <ion-spinner *ngIf="isScanning" name="dots" slot="start"></ion-spinner>
-      <ion-icon *ngIf="!isScanning" name="bluetooth" slot="start"></ion-icon>
-      {{ isScanning ? 'Connecting...' : 'Scan & Connect' }}
-    </ion-button>
-
-    <ion-button
-      expand="block"
-      color="danger"
-      fill="outline"
-      [disabled]="!isConnected"
-      (click)="onDisconnect()">
-      <ion-icon name="close" slot="start"></ion-icon>
-      Disconnect
-    </ion-button>
-
     <ion-button
       expand="block"
       color="success"
       [disabled]="!isConnected"
       (click)="goToVisualize()">
-      Open 3D View →
+      Відкрити 3D вигляд →
     </ion-button>
   </div>
 

@@ -13,6 +13,24 @@ export interface RawPacket {
   ir: number;        // MAX30102 IR raw
 }
 
+// ── ArmState — перенесено з origin/master ────────────────────
+// SensorData з origin/master = RawImuData (поля ідентичні)
+export const ZERO_SENSOR: RawImuData = { ax: 0, ay: 0, az: -1, gx: 0, gy: 0, gz: 0 };
+
+export interface ArmState {
+  wrist:      RawImuData;  // sensor 1 — зап'ястя
+  forearm:    RawImuData;  // sensor 2 — передпліччя
+  elbowAngle: number;
+}
+
+export function newArmState(): ArmState {
+  return {
+    wrist:      { ...ZERO_SENSOR },
+    forearm:    { ...ZERO_SENSOR },
+    elbowAngle: 0,
+  };
+}
+
 // ── Processed packet emitted by SynrgyService ────────────────
 export interface JointAngles {
   roll:  number;   // degrees  — atan2(ay, az)

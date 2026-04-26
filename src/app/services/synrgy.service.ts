@@ -32,6 +32,16 @@ export class SynrgyService {
     }
   }
 
+  // ── parseSensor — перенесено з origin/master ────────────────
+  // Парсить CSV рядок "ax,ay,az,gx,gy,gz" у RawImuData
+  parseSensor(raw: string): RawImuData {
+    const p = raw.split(',').map(Number);
+    return {
+      ax: p[0] ?? 0, ay: p[1] ?? 0, az: p[2] ?? 0,
+      gx: p[3] ?? 0, gy: p[4] ?? 0, gz: p[5] ?? 0,
+    };
+  }
+
   reset(): void {
     this.buffer       = '';
     this.irBuffer     = [];
