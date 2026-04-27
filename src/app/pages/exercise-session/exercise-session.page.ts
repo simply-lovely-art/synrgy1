@@ -18,7 +18,10 @@ import { takeUntil } from 'rxjs/operators';
 import { EXERCISES } from '../../data/exercises.data';
 import { Exercise } from '../../models/exercise.model';
 import {
-  ExerciseSessionService, SessionPhase, SessionResult,
+  ExerciseSessionService,
+  SessionPhase,
+  SessionResult,
+  RepScore,
 } from '../../services/exercise-session.service';
 import { SessionHistoryService } from '../../services/session-history.service';
 import { SynrgyService } from '../../services/synrgy.service';
@@ -232,7 +235,7 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
     ctx.fillRect(0, 0, w, h);
 
     // Threshold lines (40, 70, 85)
-    [40, 70, 85].forEach(t => {
+    [40, 70, 85].forEach((t: number) => {
       const y = h - (t / 100) * (h - 20) - 10;
       ctx.strokeStyle = '#333';
       ctx.setLineDash([3, 3]);
@@ -246,7 +249,7 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
 
     // Bars
     const barW = Math.min(28, (w - 40) / reps.length - 4);
-    reps.forEach((r, i) => {
+    reps.forEach((r: RepScore, i: number) => {
       const x = 16 + i * (barW + 4);
       const barH = (r.total / 100) * (h - 20);
       const y = h - barH - 10;
