@@ -2,10 +2,22 @@
 <ion-header>
   <ion-toolbar color="dark">
     <ion-title>SYNRGY — Connect</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/settings" fill="clear" aria-label="Налаштування">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="connect-content">
+
+  <ion-card *ngIf="profile.isComplete && profile.current as p">
+    <ion-card-content>
+      <p class="greet">Привіт, {{ p.name }}! 👋</p>
+      <p class="greet-sub">{{ fitnessLabel(p.fitnessLevel) }} · {{ p.age }} р.</p>
+    </ion-card-content>
+  </ion-card>
 
   <ion-card>
     <ion-card-content>

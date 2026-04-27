@@ -1,0 +1,43 @@
+.block {
+  margin-bottom: 2rem;
+}
+
+.block h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.avatar-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.avatar {
+  font-size: 80px;
+  color: var(--ion-color-medium);
+}
+
+.mini-label {
+  display: block;
+  margin: 0.75rem 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+ion-segment {
+  margin-bottom: 0.75rem;
+}
+
+.save-profile {
+  margin-top: 1rem;
+}
+
+.info-card {
+  margin: 1rem 0 0;
+}
+
+.info-card ion-card-content p {
+  margin: 0.35rem 0;
+  font-size: 0.9rem;
+}

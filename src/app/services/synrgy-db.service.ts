@@ -4,16 +4,19 @@ import {
   SessionRecord, SetRecord, RepScoreRecord,
   OverallStats, ExerciseBreakdown,
 } from '../models/session-record.model';
+import { UserProfile } from '../models/user-profile.model';
 
 @Injectable({ providedIn: 'root' })
 export class SynrgyDbService {
 
   private readonly DB_NAME    = 'synrgy-db';
-  private readonly DB_VERSION = 1;
+  private readonly DB_VERSION = 2;
   private readonly STORE_NAME = 'sessions';
+  private readonly PROFILE_STORE = 'profile';
 
   private db: IDBDatabase | null = null;
   private fallbackMap: Map<string, SessionRecord> | null = null;
+  private profileFallback: UserProfile | null = null;
   private opened = false;
 
   // ── Open / init ─────────────────────────────────────────────
@@ -30,12 +33,15 @@ export class SynrgyDbService {
     return new Promise<void>((resolve) => {
       const req = window.indexedDB.open(this.DB_NAME, this.DB_VERSION);
 
-      req.onupgradeneeded = () => {
+      req.onupgradeneeded = (ev: IDBVersionChangeEvent) => {
         const db = req.result;
         if (!db.objectStoreNames.contains(this.STORE_NAME)) {
           const store = db.createObjectStore(this.STORE_NAME, { keyPath: 'id' });
           store.createIndex('by-date',     'date',       { unique: false });
           store.createIndex('by-exercise', 'exerciseId', { unique: false });
+        }
+        if (ev.oldVersion < 2 && !db.objectStoreNames.contains(this.PROFILE_STORE)) {
+          db.createObjectStore(this.PROFILE_STORE, { keyPath: 'id' });
         }
       };
 
@@ -61,7 +67,7 @@ export class SynrgyDbService {
     });
   }
 
-  // ── CRUD ────────────────────────────────────────────────────
+  // ── CRUD sessions ───────────────────────────────────────────
   async saveSession(record: SessionRecord): Promise<void> {
     await this.ensureOpen();
     if (this.fallbackMap) {
@@ -74,8 +80,8 @@ export class SynrgyDbService {
   async getSession(id: string): Promise<SessionRecord | undefined> {
     await this.ensureOpen();
     if (this.fallbackMap) return this.fallbackMap.get(id);
-    return this.runRead<SessionRecord | undefined>(store =>
-      store.get(id) as IDBRequest<SessionRecord | undefined>
+    return this.runRead(store =>
+      store.get(id) as IDBRequest<SessionRecord | undefined>,
     );
   }
 
@@ -84,8 +90,8 @@ export class SynrgyDbService {
     if (this.fallbackMap) {
       return Array.from(this.fallbackMap.values()).sort((a, b) => b.date - a.date);
     }
-    const records = await this.runRead<SessionRecord[]>(store =>
-      store.getAll() as IDBRequest<SessionRecord[]>
+    const records = await this.runRead(store =>
+      store.getAll() as IDBRequest<SessionRecord[]>,
     );
     return (records ?? []).sort((a, b) => b.date - a.date);
   }
@@ -113,6 +119,36 @@ export class SynrgyDbService {
     return this.run(store => store.clear());
   }
 
+  // ── Profile ─────────────────────────────────────────────────
+  async getProfile(): Promise<UserProfile | null> {
+    await this.ensureOpen();
+    if (this.fallbackMap) {
+      return this.profileFallback;
+    }
+    const row = await this.runProfileRead(store =>
+      store.get('profile') as IDBRequest<UserProfile | undefined>,
+    );
+    return row ?? null;
+  }
+
+  async saveProfile(profile: UserProfile): Promise<void> {
+    profile.updatedAt = Date.now();
+    if (profile.createdAt === 0) {
+      profile.createdAt = Date.now();
+    }
+    await this.ensureOpen();
+    if (this.fallbackMap) {
+      this.profileFallback = { ...profile };
+      return;
+    }
+    return this.runProfile(store => store.put(profile));
+  }
+
+  async profileExists(): Promise<boolean> {
+    const p = await this.getProfile();
+    return p !== null && p.name.trim() !== '';
+  }
+
   // ── Aggregates ──────────────────────────────────────────────
   computeStats(records: SessionRecord[]): OverallStats {
     if (!records.length) {
@@ -129,15 +165,14 @@ export class SynrgyDbService {
 
     const allScores: number[] = records.flatMap((r: SessionRecord) =>
       r.sets.flatMap((s: SetRecord) =>
-        s.reps.map((rep: RepScoreRecord) => rep.totalScore)
-      )
+        s.reps.map((rep: RepScoreRecord) => rep.totalScore),
+      ),
     );
     const avgFormScore  = allScores.length
       ? Math.round(allScores.reduce((s: number, v: number) => s + v, 0) / allScores.length)
       : 0;
     const bestFormScore = allScores.length ? Math.max(...allScores) : 0;
 
-    // Exercise breakdown
     const map = new Map<string, { name: string; scores: number[]; count: number }>();
     for (const r of records) {
       if (!map.has(r.exerciseId)) {
@@ -146,7 +181,7 @@ export class SynrgyDbService {
       const e = map.get(r.exerciseId)!;
       e.count += 1;
       r.sets.forEach((s: SetRecord) =>
-        s.reps.forEach((rep: RepScoreRecord) => e.scores.push(rep.totalScore))
+        s.reps.forEach((rep: RepScoreRecord) => e.scores.push(rep.totalScore)),
       );
     }
     const exerciseBreakdown: ExerciseBreakdown[] = Array.from(map.entries())
@@ -160,7 +195,6 @@ export class SynrgyDbService {
       }))
       .sort((a, b) => b.count - a.count);
 
-    // Streak — кількість послідовних днів з тренуваннями (включно з сьогодні)
     const dates = new Set<string>();
     for (const r of records) {
       const d = new Date(r.date);
@@ -212,6 +246,38 @@ export class SynrgyDbService {
       try {
         const tx = this.db!.transaction(this.STORE_NAME, 'readonly');
         const store = tx.objectStore(this.STORE_NAME);
+        const req = operation(store);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror   = () => reject(req.error);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  private runProfile(operation: (store: IDBObjectStore) => IDBRequest): Promise<void> {
+    if (!this.db) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      try {
+        const tx = this.db!.transaction(this.PROFILE_STORE, 'readwrite');
+        const store = tx.objectStore(this.PROFILE_STORE);
+        const req = operation(store);
+        req.onsuccess = () => resolve();
+        req.onerror   = () => reject(req.error);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  private runProfileRead<T>(
+    operation: (store: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> {
+    if (!this.db) return Promise.resolve(undefined as unknown as T);
+    return new Promise<T>((resolve, reject) => {
+      try {
+        const tx = this.db!.transaction(this.PROFILE_STORE, 'readonly');
+        const store = tx.objectStore(this.PROFILE_STORE);
         const req = operation(store);
         req.onsuccess = () => resolve(req.result);
         req.onerror   = () => reject(req.error);

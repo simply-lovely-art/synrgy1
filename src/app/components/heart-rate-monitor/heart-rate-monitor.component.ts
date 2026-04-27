@@ -5,44 +5,44 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
-  IonCard, IonCardContent, IonInput, IonItem, IonLabel,
-  IonSegment, IonSegmentButton, IonButton, IonIcon,
+  IonCard, IonCardContent, IonButton, IonIcon,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { heart, heartOutline, warningOutline } from 'ionicons/icons';
 import { Subject, interval } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { SynrgyService } from '../../services/synrgy.service';
-import { UserProfileService, Sex } from '../../services/user-profile.service';
-import { HeartRateZonesService, HrZone } from '../../services/heart-rate-zones.service';
+import { ProfileService } from '../../services/profile.service';
+
+const ZONE_CHART_COLORS = ['#4fc3f7', '#66bb6a', '#ffca28', '#ffa726', '#ef5350'];
 
 @Component({
   selector: 'app-heart-rate-monitor',
   standalone: true,
   imports: [
-    CommonModule, FormsModule,
-    IonCard, IonCardContent, IonInput, IonItem, IonLabel,
-    IonSegment, IonSegmentButton, IonButton, IonIcon,
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    IonCard,
+    IonCardContent,
+    IonButton,
+    IonIcon,
   ],
   templateUrl: './heart-rate-monitor.component.html',
-  styleUrls:   ['./heart-rate-monitor.component.scss'],
+  styleUrls: ['./heart-rate-monitor.component.scss'],
 })
 export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild('chartCanvas', { static: false }) chartCanvas!: ElementRef<HTMLCanvasElement>;
 
-  // ── Profile form state ───────────────────────────────────────
   profileReady = false;
-  formAge:  number | null = null;
-  formSex:  Sex    | null = null;
+  bpm = 0;
+  zoneLine = '';
+  isDanger = false;
+  hrZones: { zone: number; min: number; max: number; label: string }[] = [];
 
-  // ── Live data ────────────────────────────────────────────────
-  bpm   = 0;
-  zone: HrZone | null = null;
-  allZones: HrZone[]  = [];
-
-  // ── Chart state ──────────────────────────────────────────────
   private bpmBuffer: number[] = [];
   private readonly BUFFER_SIZE = 100;
   private animId   = 0;
@@ -52,44 +52,31 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
 
   constructor(
     private synrgy: SynrgyService,
-    private profileSvc: UserProfileService,
-    private zonesSvc: HeartRateZonesService,
+    private profile: ProfileService,
     private ngZone: NgZone,
   ) {
     addIcons({ heart, heartOutline, warningOutline });
   }
 
-  // ── Lifecycle ────────────────────────────────────────────────
   ngOnInit(): void {
-    // Підвантажуємо профіль (in-memory)
-    this.profileSvc.profile$
+    this.profile.profile$
       .pipe(takeUntil(this.destroy$))
       .subscribe(p => {
-        this.profileReady = this.profileSvc.isComplete();
-        if (this.profileReady) {
-          this.allZones = this.zonesSvc.getAllZones(p.age!, p.sex!);
-        }
+        this.profileReady = !!p && p.name.trim().length > 0 && p.age > 0;
+        this.hrZones = this.profileReady ? this.profile.getHrZones() : [];
       });
 
-    // BPM з SynrgyService.packet$
     this.synrgy.packet$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(p => {
-        if (p) this.bpm = p.health.bpm || 0;
+      .subscribe(pkt => {
+        if (pkt) this.bpm = pkt.health.bpm || 0;
       });
 
-    // Polling 500ms — оновлюємо зону + буфер
     interval(500)
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
-        const p = this.profileSvc.profile;
-        if (!this.profileReady || !p.age || !p.sex) return;   // guard: профіль неповний
-        try {
-          this.zone = this.zonesSvc.getZone(this.bpm, p.age, p.sex);
-        } catch (e) {
-          // Якщо getZone кинула — залишаємо попередню зону (не крашимо UI)
-          console.warn('HeartRateMonitor getZone error:', e);
-        }
+        this.zoneLine = this.getZoneLine(this.bpm);
+        this.isDanger = this.profileReady && this.bpm > this.profile.getMaxHr();
         this.bpmBuffer.push(this.bpm || 0);
         if (this.bpmBuffer.length > this.BUFFER_SIZE) this.bpmBuffer.shift();
       });
@@ -105,20 +92,26 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
     cancelAnimationFrame(this.animId);
   }
 
-  // ── Profile form ─────────────────────────────────────────────
-  saveProfile(): void {
-    if (!this.formAge || !this.formSex) return;
-    if (this.formAge < 10 || this.formAge > 99) return;
-    this.profileSvc.setProfile(this.formAge, this.formSex);
-    setTimeout(() => this.initChart(), 100);
+  private getZoneLine(bpm: number): string {
+    if (!this.profile.isComplete || bpm <= 0) return '';
+    const z = this.pickZone(this.profile.getHrZones(), bpm);
+    return z ? `Зона ${z.zone} · ${z.label}` : 'Максимум';
   }
 
-  resetProfile(): void {
-    this.profileSvc.reset();
-    this.bpmBuffer = [];
+  private pickZone(
+    zones: { zone: number; min: number; max: number; label: string }[],
+    bpm: number,
+  ): { zone: number; min: number; max: number; label: string } | undefined {
+    for (let i = zones.length - 1; i >= 0; i--) {
+      const z = zones[i];
+      const last = i === zones.length - 1;
+      if (bpm >= z.min && (last ? bpm <= z.max : bpm < z.max)) {
+        return z;
+      }
+    }
+    return zones[zones.length - 1];
   }
 
-  // ── Chart ────────────────────────────────────────────────────
   private initChart(): void {
     if (!this.chartCanvas) return;
     const canvas = this.chartCanvas.nativeElement;
@@ -141,41 +134,35 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
   private drawChart = (): void => {
     this.animId = requestAnimationFrame(this.drawChart);
 
-    if (!this.ctx || !this.profileReady || !this.zone) return;
+    if (!this.ctx || !this.profileReady) return;
 
     const canvas = this.chartCanvas.nativeElement;
     const w      = canvas.clientWidth;
     const h      = 120;
     const ctx    = this.ctx;
-    const isDanger = this.zone.isDanger;
-
-    const { age, sex } = this.profileSvc.profile;
-    const maxHR = this.zonesSvc.maxHR(age!, sex!);
-    const yMin  = 40;
-    const yMax  = Math.max(maxHR + 20, 200);
+    const maxHR  = this.profile.getMaxHr();
+    const yMin   = 40;
+    const yMax   = Math.max(maxHR + 20, 200);
 
     ctx.clearRect(0, 0, w, h);
-
-    // Background
     ctx.fillStyle = '#121212';
     ctx.fillRect(0, 0, w, h);
 
-    // Zone threshold lines
     ctx.lineWidth = 1;
     ctx.font      = '9px sans-serif';
     ctx.textAlign = 'right';
-    for (const z of this.allZones) {
-      const y = this.bpmToY(z.maxBpm, yMin, yMax, h);
-      ctx.strokeStyle = z.color + '55';   // 33% alpha
+    for (let i = 0; i < this.hrZones.length; i++) {
+      const z = this.hrZones[i];
+      const y = this.bpmToY(z.max, yMin, yMax, h);
+      ctx.strokeStyle = ZONE_CHART_COLORS[i] + '55';
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
-      ctx.fillStyle = z.color + 'aa';
-      ctx.fillText(`${z.shortName} ${z.maxBpm}`, w - 4, y - 2);
+      ctx.fillStyle = ZONE_CHART_COLORS[i] + 'aa';
+      ctx.fillText(`Z${z.zone} ${z.max}`, w - 4, y - 2);
     }
 
-    // Max line (danger threshold)
     const yMaxLine = this.bpmToY(maxHR, yMin, yMax, h);
     ctx.strokeStyle = '#b71c1c';
     ctx.lineWidth = 1.5;
@@ -188,15 +175,15 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
     ctx.fillStyle = '#b71c1c';
     ctx.fillText(`MAX ${maxHR}`, w - 4, yMaxLine - 2);
 
-    // Chart line
     if (this.bpmBuffer.length > 1) {
+      const lineColor = this.isDanger ? '#b71c1c' : this.activeLineColor();
       const stepX = w / (this.BUFFER_SIZE - 1);
-      ctx.strokeStyle = isDanger ? '#b71c1c' : this.zone.color;
+      const offset = this.BUFFER_SIZE - this.bpmBuffer.length;
+      ctx.strokeStyle = lineColor;
       ctx.lineWidth = 2.5;
       ctx.lineJoin  = 'round';
       ctx.beginPath();
 
-      const offset = this.BUFFER_SIZE - this.bpmBuffer.length;
       this.bpmBuffer.forEach((b, i) => {
         const x = (offset + i) * stepX;
         const y = this.bpmToY(b, yMin, yMax, h);
@@ -205,15 +192,21 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
       });
       ctx.stroke();
 
-      // Last point dot
       const lastX = (offset + this.bpmBuffer.length - 1) * stepX;
       const lastY = this.bpmToY(this.bpmBuffer[this.bpmBuffer.length - 1], yMin, yMax, h);
-      ctx.fillStyle = isDanger ? '#b71c1c' : this.zone.color;
+      ctx.fillStyle = lineColor;
       ctx.beginPath();
       ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
       ctx.fill();
     }
   };
+
+  private activeLineColor(): string {
+    const z = this.pickZone(this.hrZones, this.bpm);
+    if (!z) return ZONE_CHART_COLORS[ZONE_CHART_COLORS.length - 1];
+    const idx = Math.min(z.zone - 1, ZONE_CHART_COLORS.length - 1);
+    return ZONE_CHART_COLORS[Math.max(0, idx)];
+  }
 
   private bpmToY(bpm: number, yMin: number, yMax: number, h: number): number {
     const clamped = Math.max(yMin, Math.min(yMax, bpm));

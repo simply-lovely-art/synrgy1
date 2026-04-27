@@ -1,0 +1,81 @@
+.hero-logo {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  margin: 1rem 0 1.5rem;
+  opacity: 0.9;
+}
+
+.step h1,
+.step h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.field-hint {
+  display: block;
+  margin: 1rem 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+ion-segment {
+  margin-bottom: 1rem;
+}
+
+.fitness-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+@media (min-width: 560px) {
+  .fitness-cards {
+    flex-direction: row;
+  }
+}
+
+.fitness-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 2px solid var(--ion-color-medium);
+  background: var(--ion-background-color, #1e1e1e);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fitness-card.selected {
+  border-color: var(--ion-color-primary);
+  box-shadow: 0 0 0 1px var(--ion-color-primary);
+}
+
+.fitness-card .emoji {
+  font-size: 1.5rem;
+}
+
+.fitness-card .sub {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.toggle-hint {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin: -0.5rem 0 1rem 1rem;
+}
+
+.nav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2rem;
+  padding-bottom: 1rem;
+}

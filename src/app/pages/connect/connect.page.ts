@@ -1,30 +1,77 @@
 // src/app/pages/connect/connect.page.ts
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
   IonButton, IonIcon, IonCard, IonCardContent,
-  IonSpinner, IonBadge
+  IonSpinner, IonBadge, IonButtons,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline, fitnessOutline, timeOutline } from 'ionicons/icons';
+import {
+  bluetooth,
+  bluetoothOutline,
+  close,
+  handLeftOutline,
+  handRightOutline,
+  fitnessOutline,
+  timeOutline,
+  settingsOutline,
+} from 'ionicons/icons';
 import { BleService, BleStatus } from '../../services/ble.service';
+import { ProfileService } from '../../services/profile.service';
+import { FitnessLevel } from '../../models/user-profile.model';
 
 @Component({
   selector: 'app-connect',
   standalone: true,
   imports: [
-    CommonModule, IonContent, IonHeader, IonTitle, IonToolbar,
-    IonButton, IonIcon, IonCard, IonCardContent, IonSpinner, IonBadge
+    CommonModule,
+    RouterLink,
+    IonContent,
+    IonHeader,
+    IonTitle,
+    IonToolbar,
+    IonButtons,
+    IonButton,
+    IonIcon,
+    IonCard,
+    IonCardContent,
+    IonSpinner,
+    IonBadge,
   ],
   templateUrl: './connect.page.html',
   styleUrls:   ['./connect.page.scss']
 })
 export class ConnectPage {
 
-  constructor(public ble: BleService, private router: Router) {
-    addIcons({ bluetooth, bluetoothOutline, close, handLeftOutline, handRightOutline, fitnessOutline, timeOutline });
+  constructor(
+    public ble: BleService,
+    public profile: ProfileService,
+    private router: Router,
+  ) {
+    addIcons({
+      bluetooth,
+      bluetoothOutline,
+      close,
+      handLeftOutline,
+      handRightOutline,
+      fitnessOutline,
+      timeOutline,
+      settingsOutline,
+    });
+  }
+
+  fitnessLabel(level: FitnessLevel): string {
+    switch (level) {
+      case 'intermediate':
+        return 'Середній';
+      case 'advanced':
+        return 'Просунутий';
+      case 'beginner':
+      default:
+        return 'Початківець';
+    }
   }
 
   // ── Пристрій 1 (рука) ───────────────────────────────────────

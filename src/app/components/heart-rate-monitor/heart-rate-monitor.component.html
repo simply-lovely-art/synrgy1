@@ -2,91 +2,45 @@
 <ion-card class="hr-card">
   <ion-card-content>
 
-    <!-- ── Profile form (показується якщо профіль не введений) ── -->
-    <div class="profile-form" *ngIf="!profileReady">
-      <h3 class="form-title">📋 Налаштування профілю</h3>
-      <p class="form-hint">Введи вік і стать для розрахунку зон ЧСС.</p>
-
-      <ion-item lines="none" class="form-item">
-        <ion-label position="stacked">Вік</ion-label>
-        <ion-input
-          type="number"
-          [(ngModel)]="formAge"
-          placeholder="наприклад, 30"
-          min="10" max="99">
-        </ion-input>
-      </ion-item>
-
-      <ion-segment [(ngModel)]="formSex" class="sex-segment">
-        <ion-segment-button value="male">
-          <ion-label>♂ Чоловік</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="female">
-          <ion-label>♀ Жінка</ion-label>
-        </ion-segment-button>
-      </ion-segment>
-
-      <ion-button
-        expand="block"
-        color="primary"
-        [disabled]="!formAge || !formSex || formAge < 10 || formAge > 99"
-        (click)="saveProfile()">
-        Розрахувати зони
-      </ion-button>
+    <div class="hr-incomplete" *ngIf="!profileReady">
+      <p>Для зон ЧСС за формулою Tanaka заповни профіль у застосунку.</p>
+      <ion-button routerLink="/settings" size="small" fill="outline">Відкрити налаштування</ion-button>
     </div>
 
-    <!-- ── Live monitor (показується після введення профілю) ── -->
-    <div class="hr-monitor" *ngIf="profileReady && zone as z">
+    <div class="hr-monitor" *ngIf="profileReady">
 
-      <!-- BPM big display -->
-      <div class="bpm-display" [class.danger-active]="z.isDanger">
+      <div class="bpm-display" [class.danger-active]="isDanger">
         <ion-icon
           [name]="bpm > 0 ? 'heart' : 'heart-outline'"
-          [style.color]="z.color"
+          [style.color]="isDanger ? '#b71c1c' : 'var(--ion-color-danger)'"
           class="hr-icon">
         </ion-icon>
         <div class="bpm-text">
-          <span class="bpm-value" [style.color]="z.color">
+          <span class="bpm-value" [class.danger-active]="isDanger">
             {{ bpm > 0 ? bpm : '--' }}
           </span>
           <span class="bpm-label">уд/хв</span>
         </div>
       </div>
 
-      <!-- Zone indicator -->
-      <div class="zone-row" [class.danger-active]="z.isDanger">
-        <ion-icon *ngIf="z.isDanger" name="warning-outline" class="warn-icon"></ion-icon>
-        <span class="zone-dot" [style.background]="z.color"></span>
-        <span class="zone-name" [style.color]="z.color">{{ z.name }}</span>
-        <span class="zone-range">{{ z.minBpm }}–{{ z.maxBpm }} BPM</span>
+      <div class="zone-row" *ngIf="bpm > 0" [class.danger-active]="isDanger">
+        <ion-icon *ngIf="isDanger" name="warning-outline" class="warn-icon"></ion-icon>
+        <span class="zone-name">{{ zoneLine }}</span>
       </div>
 
-      <!-- Кардіограма (canvas) -->
-      <div class="chart-wrap" [class.canvas-danger-border]="z.isDanger">
+      <div class="chart-wrap" [class.canvas-danger-border]="isDanger">
         <canvas #chartCanvas></canvas>
       </div>
 
-      <!-- Зони-легенда (5 segments) -->
-      <div class="zones-legend">
+      <div class="zones-legend" *ngIf="hrZones.length">
         <div
-          *ngFor="let zoneItem of allZones"
+          *ngFor="let z of hrZones; let i = index"
           class="zone-segment"
-          [class.active]="z.zoneIndex === zoneItem.zoneIndex"
-          [style.background]="zoneItem.color">
-          <span class="seg-name">{{ zoneItem.shortName }}</span>
-          <span class="seg-min">{{ zoneItem.minBpm }}</span>
+          [style.background]="['#4fc3f7','#66bb6a','#ffca28','#ffa726','#ef5350'][i]">
+          <span class="seg-name">Z{{ z.zone }}</span>
+          <span class="seg-min">{{ z.min }}–{{ z.max }}</span>
         </div>
       </div>
-
-      <!-- Reset profile -->
-      <ion-button
-        size="small"
-        fill="clear"
-        color="medium"
-        class="reset-btn"
-        (click)="resetProfile()">
-        Змінити профіль
-      </ion-button>
     </div>
 
   </ion-card-content>

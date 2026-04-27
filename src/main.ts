@@ -6,6 +6,7 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalo
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { SynrgyDbService } from './app/services/synrgy-db.service';
+import { ProfileService } from './app/services/profile.service';
 
 bootstrapApplication(AppComponent, {
   providers: [
@@ -14,8 +15,11 @@ bootstrapApplication(AppComponent, {
     provideRouter(routes, withPreloading(PreloadAllModules)),
     {
       provide: APP_INITIALIZER,
-      useFactory: (db: SynrgyDbService) => () => db.open(),
-      deps: [SynrgyDbService],
+      useFactory: (db: SynrgyDbService, profile: ProfileService) => async () => {
+        await db.open();
+        await profile.init();
+      },
+      deps: [SynrgyDbService, ProfileService],
       multi: true,
     },
   ],

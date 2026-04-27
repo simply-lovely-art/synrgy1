@@ -2,6 +2,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { Exercise } from '../models/exercise.model';
+import { ProfileService } from './profile.service';
 
 // ── Phase ───────────────────────────────────────────────────
 export enum SessionPhase {
@@ -66,8 +67,8 @@ export class ExerciseSessionService {
   private repAngles: number[] = [];
   private peakAngle = 0;
   private lastRepEndTime = 0;
-  private readonly DEBOUNCE_MS = 800;
-  private readonly HYSTERESIS  = 5;     // degrees
+  private repDebounceMs = 800;
+  private histThreshold  = 5;     // degrees
 
   // Other side peak (for symmetry)
   private otherPeakAngle = 0;
@@ -82,10 +83,19 @@ export class ExerciseSessionService {
   // Rest timer interval id
   private restIntervalId: ReturnType<typeof setInterval> | null = null;
 
+  constructor(private profileService: ProfileService) {}
+
   // ── Public API ──────────────────────────────────────────────
   startSession(exercise: Exercise): void {
     this.exercise = exercise;
     this.targets  = this.parseTargets(exercise);
+    if (this.profileService.current?.rehabMode) {
+      this.repDebounceMs = 1200;
+      this.histThreshold = 10;
+    } else {
+      this.repDebounceMs = 800;
+      this.histThreshold = 5;
+    }
     this.repHistory$.next([]);
     this.lastRep$.next(null);
     this.currentSet$.next(0);
@@ -164,14 +174,14 @@ export class ExerciseSessionService {
     const now = Date.now();
 
     // accumulate samples while in motion
-    if (this.repPhase === 'up' || currentAngle > threshold - this.HYSTERESIS) {
+    if (this.repPhase === 'up' || currentAngle > threshold - this.histThreshold) {
       this.repAngles.push(currentAngle);
       if (currentAngle > this.peakAngle) this.peakAngle = currentAngle;
       if (otherAngle > this.otherPeakAngle) this.otherPeakAngle = otherAngle;
     }
 
     // transition: down → up
-    if (this.repPhase === 'down' && currentAngle > threshold + this.HYSTERESIS) {
+    if (this.repPhase === 'down' && currentAngle > threshold + this.histThreshold) {
       this.repPhase  = 'up';
       this.repStart  = now;
       this.repAngles = [currentAngle];
@@ -179,9 +189,9 @@ export class ExerciseSessionService {
       this.otherPeakAngle = otherAngle;
     }
     // transition: up → down → REP COMPLETE
-    else if (this.repPhase === 'up' && currentAngle < threshold - this.HYSTERESIS) {
+    else if (this.repPhase === 'up' && currentAngle < threshold - this.histThreshold) {
       this.repPhase = 'down';
-      if (now - this.lastRepEndTime > this.DEBOUNCE_MS && this.repAngles.length > 5) {
+      if (now - this.lastRepEndTime > this.repDebounceMs && this.repAngles.length > 5) {
         this.commitRep(now - this.repStart);
         this.lastRepEndTime = now;
       }
@@ -303,6 +313,10 @@ export class ExerciseSessionService {
       romMin: min || 30,
       romMax: max || 120,
     };
+
+    const multiplier = this.profileService.getRomMultiplier();
+    targets.romMax = Math.round(targets.romMax * multiplier);
+    targets.romMin = Math.round(targets.romMin * multiplier);
 
     console.log(`[ExerciseSession] targets for "${ex.name}":`, targets);
     return targets;
