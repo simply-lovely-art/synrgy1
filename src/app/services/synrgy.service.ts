@@ -119,7 +119,8 @@ export class SynrgyService {
     q2: { x: number; y: number; z: number; w: number }
   ): number {
     const dot = q1.x*q2.x + q1.y*q2.y + q1.z*q2.z + q1.w*q2.w;
-    return Math.acos(Math.min(Math.abs(dot), 1)) * 2 * (180 / Math.PI);
+    const angle = Math.acos(Math.min(Math.abs(dot), 1)) * 2 * (180 / Math.PI);
+    return 180 - angle;
   }
 
   reset(): void {
