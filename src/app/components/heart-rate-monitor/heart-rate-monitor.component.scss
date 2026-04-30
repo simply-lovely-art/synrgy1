@@ -207,3 +207,82 @@
   animation: pulse-blink 0.6s ease-in-out infinite;
   border: 2px solid #b71c1c !important;
 }
+
+.calibration-panel {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calibration-panel.calibrated {
+  border-color: rgba(76, 175, 80, 0.45);
+}
+
+.calibration-status {
+  display: flex;
+  align-items: center;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.badge.warning {
+  color: #ffca28;
+  background: rgba(255, 202, 40, 0.16);
+}
+
+.badge.success {
+  color: #66bb6a;
+  background: rgba(102, 187, 106, 0.16);
+}
+
+.calibration-warning {
+  font-size: 12px;
+  color: #ff7043;
+}
+
+.calibration-buttons {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.btn-calib,
+.btn-reset {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.btn-calib {
+  background: rgba(79, 195, 247, 0.14);
+  color: #dcefff;
+}
+
+.btn-calib.done {
+  background: rgba(102, 187, 106, 0.22);
+  color: #d9f7dd;
+}
+
+.btn-reset {
+  background: rgba(239, 83, 80, 0.14);
+  color: #ffd7d6;
+}
+
+.calibration-hint {
+  font-size: 12px;
+  color: #bdbdbd;
+  line-height: 1.35;
+}

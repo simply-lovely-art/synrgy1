@@ -37,11 +37,14 @@ export class VisualizePage implements OnInit, OnDestroy {
   forearmL: RawImuData = { ...ZERO_SENSOR };
   forearmR: RawImuData = { ...ZERO_SENSOR };
   connected = false;
+  showCalibPanel = false;
+  poseACaptured = false;
+  poseBCaptured = false;
 
   private destroy$ = new Subject<void>();
 
   constructor(
-    private synrgy: SynrgyService,
+    public synrgy: SynrgyService,
     private ble: BleService,
   ) {
     addIcons({ arrowBack });
@@ -72,5 +75,28 @@ export class VisualizePage implements OnInit, OnDestroy {
       this.synrgy.quatFromAccel(this.ble.arm.wrist),
       this.synrgy.quatFromAccel(this.ble.armBack.wrist),
     );
+  }
+
+  toggleCalibPanel(): void {
+    this.showCalibPanel = !this.showCalibPanel;
+  }
+
+  captureA(): void {
+    this.synrgy.captureCalibrationPose('A');
+    this.poseACaptured = true;
+  }
+
+  captureB(): void {
+    this.synrgy.captureCalibrationPose('B');
+    this.poseBCaptured = true;
+    if (this.synrgy.isCalibrated) {
+      setTimeout(() => { this.showCalibPanel = false; }, 1200);
+    }
+  }
+
+  resetCalib(): void {
+    this.synrgy.resetCalibration();
+    this.poseACaptured = false;
+    this.poseBCaptured = false;
   }
 }

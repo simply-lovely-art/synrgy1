@@ -65,6 +65,9 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
   saving = false;
   saved  = false;
   saveError = '';
+  showCalibrationModal = false;
+  poseACaptured = false;
+  poseBCaptured = false;
 
   readonly Phase = SessionPhase;   // expose enum to template
 
@@ -76,7 +79,7 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
     private route: ActivatedRoute,
     private router: Router,
     private ble: BleService,
-    private synrgy: SynrgyService,
+    public synrgy: SynrgyService,
     private history: SessionHistoryService,
   ) {
     addIcons({
@@ -151,6 +154,38 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
 
   // ── Actions ────────────────────────────────────────────────
   start(): void {
+    if (!this.synrgy.isCalibrated) {
+      this.poseACaptured = false;
+      this.poseBCaptured = false;
+      this.showCalibrationModal = true;
+      return;
+    }
+    this.startSessionInternal();
+  }
+
+  captureA(): void {
+    this.synrgy.captureCalibrationPose('A');
+    this.poseACaptured = true;
+  }
+
+  captureB(): void {
+    this.synrgy.captureCalibrationPose('B');
+    this.poseBCaptured = true;
+  }
+
+  onCalibrationDone(): void {
+    if (!this.synrgy.isCalibrated) return;
+    this.showCalibrationModal = false;
+    this.startSessionInternal();
+  }
+
+  resetCalibration(): void {
+    this.synrgy.resetCalibration();
+    this.poseACaptured = false;
+    this.poseBCaptured = false;
+  }
+
+  private startSessionInternal(): void {
     if (!this.exercise) return;
     this.session.startSession(this.exercise);
   }

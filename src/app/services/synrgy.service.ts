@@ -5,6 +5,9 @@ import { RawImuData, RawPacket, SynrgyPacket, JointAngles, HealthData } from '..
 
 @Injectable({ providedIn: 'root' })
 export class SynrgyService {
+  constructor() {
+    this.loadCalibrationFromStorage();
+  }
 
   readonly packet$ = new BehaviorSubject<SynrgyPacket | null>(null);
 
@@ -20,6 +23,16 @@ export class SynrgyService {
   private lastPeakTime = 0;
   private bpmEstimate  = 0;
   private bpmHistory: number[] = [];   // останні N вимірів для усереднення
+
+  // Calibration reference points
+  private poseA: number | null = null; // raw angle at fully extended (180°)
+  private poseB: number | null = null; // raw angle at 90°
+  public isCalibrated = false;
+  public calibrationWarning: string | null = null;
+  public elbowAngleRaw = 0;
+
+  private emaAngle: number | null = null;
+  private readonly EMA_ALPHA = 0.2; // lower = smoother, higher = more responsive
 
   // ── Public API ──────────────────────────────────────────────
   processChunk(raw: string): void {
@@ -121,6 +134,78 @@ export class SynrgyService {
     const dot = q1.x*q2.x + q1.y*q2.y + q1.z*q2.z + q1.w*q2.w;
     const angle = Math.acos(Math.min(Math.abs(dot), 1)) * 2 * (180 / Math.PI);
     return 180 - angle;
+  }
+
+  captureCalibrationPose(pose: 'A' | 'B'): void {
+    const raw = this.elbowAngleRaw;
+    if (pose === 'A') this.poseA = raw;
+    if (pose === 'B') this.poseB = raw;
+    this.validateCalibration();
+  }
+
+  private validateCalibration(): void {
+    if (this.poseA === null || this.poseB === null) return;
+    const diff = Math.abs(this.poseA - this.poseB);
+    if (diff < 20) {
+      this.calibrationWarning = 'Різниця між позами занадто мала. Повторіть калібрування.';
+      this.isCalibrated = false;
+      return;
+    }
+    this.calibrationWarning = null;
+    this.isCalibrated = true;
+    this.saveCalibrationToStorage();
+  }
+
+  applyCalibration(rawAngle: number): number {
+    if (!this.isCalibrated || this.poseA === null || this.poseB === null) {
+      return rawAngle;
+    }
+    const scale = 90 / (this.poseA - this.poseB);
+    const calibrated = 180 + (rawAngle - this.poseA) * scale;
+    return Math.min(180, Math.max(0, calibrated));
+  }
+
+  smoothAngle(angle: number): number {
+    if (this.emaAngle === null) this.emaAngle = angle;
+    this.emaAngle = this.EMA_ALPHA * angle + (1 - this.EMA_ALPHA) * this.emaAngle;
+    return Math.round(this.emaAngle * 10) / 10;
+  }
+
+  processElbowAngle(rawAngle: number): number {
+    this.elbowAngleRaw = rawAngle;
+    const final = this.smoothAngle(this.applyCalibration(rawAngle));
+    return final;
+  }
+
+  resetCalibration(): void {
+    this.poseA = null;
+    this.poseB = null;
+    this.isCalibrated = false;
+    this.calibrationWarning = null;
+    this.emaAngle = null;
+    try {
+      localStorage.removeItem('synrgy_calibration');
+    } catch (_) {}
+  }
+
+  private saveCalibrationToStorage(): void {
+    try {
+      localStorage.setItem('synrgy_calibration', JSON.stringify({
+        poseA: this.poseA,
+        poseB: this.poseB,
+      }));
+    } catch (_) {}
+  }
+
+  loadCalibrationFromStorage(): void {
+    try {
+      const saved = localStorage.getItem('synrgy_calibration');
+      if (!saved) return;
+      const { poseA, poseB } = JSON.parse(saved);
+      this.poseA = poseA;
+      this.poseB = poseB;
+      this.validateCalibration();
+    } catch (_) {}
   }
 
   reset(): void {

@@ -34,6 +34,28 @@
         <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
       </div>
 
+      <div class="viz-overlay">
+        <div class="calib-indicator" [class.ok]="synrgy.isCalibrated" (click)="toggleCalibPanel()">
+          <span *ngIf="synrgy.isCalibrated">🎯 Відкалібровано</span>
+          <span *ngIf="!synrgy.isCalibrated">⚠️ Калібрування</span>
+        </div>
+
+        <div class="calib-float-panel" *ngIf="showCalibPanel">
+          <button (click)="captureA()" [class.done]="poseACaptured">
+            📐 A — Пряма (180°)
+          </button>
+          <button (click)="captureB()" [class.done]="poseBCaptured">
+            📐 B — 90°
+          </button>
+          <button class="btn-reset" (click)="resetCalib()">
+            🔄 Скинути
+          </button>
+          <div class="calib-warning" *ngIf="synrgy.calibrationWarning">
+            {{ synrgy.calibrationWarning }}
+          </div>
+        </div>
+      </div>
+
     </div>
 
     <!-- ── Картки сенсорів (нижній блок, не поверх canvas) ──── -->

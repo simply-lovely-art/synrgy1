@@ -107,7 +107,8 @@ export class BleService {
 
       const qWrist = this.synrgy.quatFromAccel(this.arm.wrist);
       const qForearm = this.synrgy.quatFromAccel(this.arm.forearm);
-      this.arm.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
+      const rawAngle = this.synrgy.angleBetween(qWrist, qForearm);
+      this.arm.elbowAngle = this.synrgy.processElbowAngle(rawAngle);
     });
   }
 

@@ -42,6 +42,8 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
   zoneLine = '';
   isDanger = false;
   hrZones: { zone: number; min: number; max: number; label: string }[] = [];
+  poseACaptured = false;
+  poseBCaptured = false;
 
   private bpmBuffer: number[] = [];
   private readonly BUFFER_SIZE = 100;
@@ -51,7 +53,7 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
   private destroy$ = new Subject<void>();
 
   constructor(
-    private synrgy: SynrgyService,
+    public synrgy: SynrgyService,
     private profile: ProfileService,
     private ngZone: NgZone,
   ) {
@@ -80,6 +82,22 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
         this.bpmBuffer.push(this.bpm || 0);
         if (this.bpmBuffer.length > this.BUFFER_SIZE) this.bpmBuffer.shift();
       });
+  }
+
+  captureA(): void {
+    this.synrgy.captureCalibrationPose('A');
+    this.poseACaptured = true;
+  }
+
+  captureB(): void {
+    this.synrgy.captureCalibrationPose('B');
+    this.poseBCaptured = true;
+  }
+
+  resetCalibration(): void {
+    this.synrgy.resetCalibration();
+    this.poseACaptured = false;
+    this.poseBCaptured = false;
   }
 
   ngAfterViewInit(): void {

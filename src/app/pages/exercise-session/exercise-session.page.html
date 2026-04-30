@@ -15,6 +15,53 @@
 
 <ion-content class="session-content" *ngIf="exercise as ex">
 
+  <div class="calib-modal" *ngIf="showCalibrationModal">
+    <h3>Калібрування перед вправою</h3>
+    <p>Відкалібруйте датчик для точного вимірювання кута</p>
+
+    <div class="calib-steps">
+      <div class="calib-step" [class.done]="poseACaptured">
+        <span class="step-num">1</span>
+        <div>
+          <strong>Розігніть руку повністю</strong>
+          <small>Тримайте пряму руку 2 секунди</small>
+        </div>
+        <button (click)="captureA()" [disabled]="poseACaptured">
+          {{ poseACaptured ? '✅ Записано' : 'Захопити A (180°)' }}
+        </button>
+      </div>
+
+      <div class="calib-step" [class.done]="poseBCaptured">
+        <span class="step-num">2</span>
+        <div>
+          <strong>Зігніть руку до 90°</strong>
+          <small>Тримайте кут 90° протягом 2 секунд</small>
+        </div>
+        <button (click)="captureB()" [disabled]="poseBCaptured">
+          {{ poseBCaptured ? '✅ Записано' : 'Захопити B (90°)' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="calib-warning" *ngIf="synrgy.calibrationWarning">
+      ⚠️ {{ synrgy.calibrationWarning }}
+    </div>
+
+    <div class="calib-modal-actions">
+      <button class="btn-primary"
+              [disabled]="!synrgy.isCalibrated"
+              (click)="onCalibrationDone()">
+        Почати вправу →
+      </button>
+      <button class="btn-ghost" (click)="resetCalibration()">
+        Скинути
+      </button>
+      <button class="btn-ghost" (click)="showCalibrationModal = false">
+        Скасувати
+      </button>
+    </div>
+  </div>
+
   <!-- ══════ COMPLETED — підсумок ══════ -->
   <div class="summary" *ngIf="phase === Phase.COMPLETED && result as r">
     <div class="big-circle">
