@@ -44,6 +44,7 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
   hrZones: { zone: number; min: number; max: number; label: string }[] = [];
   poseACaptured = false;
   poseBCaptured = false;
+  calibExpanded = false;
 
   private bpmBuffer: number[] = [];
   private readonly BUFFER_SIZE = 100;
@@ -98,6 +99,10 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
     this.synrgy.resetCalibration();
     this.poseACaptured = false;
     this.poseBCaptured = false;
+  }
+
+  toggleCalibPanel(): void {
+    this.calibExpanded = !this.calibExpanded;
   }
 
   ngAfterViewInit(): void {

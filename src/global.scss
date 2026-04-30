@@ -25,6 +25,47 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
+:root {
+  --hero-height: 45vh;
+  --strip-height: 80px;
+  --chart-height: 100px;
+  --zones-height: 48px;
+  --header-height: 56px;
+  --panel-padding: 12px;
+  --font-data: 11px;
+  --font-value: 13px;
+}
+
+ion-content,
+.page-content {
+  --padding-top: 0;
+  --padding-bottom: 0;
+}
+
+ion-header ion-toolbar {
+  --min-height: var(--header-height);
+  --padding-start: var(--panel-padding);
+  --padding-end: var(--panel-padding);
+}
+
+ion-header ion-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+ion-card,
+.card {
+  margin: 8px;
+  border-radius: 10px;
+}
+
+ion-button,
+button.btn-primary {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /**
  * Ionic Dark Mode
  * -----------------------------------------------------

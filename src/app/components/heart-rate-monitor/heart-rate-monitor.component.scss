@@ -10,7 +10,7 @@
   margin: 8px 12px 0;
   border-radius: 14px;
 
-  ion-card-content { padding: 14px 14px 12px; }
+  ion-card-content { padding: 10px var(--panel-padding) 8px; }
 }
 
 .hr-incomplete {
@@ -61,18 +61,19 @@
 .hr-monitor {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .bpm-display {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 4px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 2px 0;
 }
 
 .hr-icon {
-  font-size: 38px;
+  font-size: 28px;
   animation: heartbeat 1s ease-in-out infinite;
 }
 
@@ -88,13 +89,13 @@
 }
 
 .bpm-value {
-  font-size: 42px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
 }
 
 .bpm-label {
-  font-size: 13px;
+  font-size: 11px;
   color: #888;
   font-weight: 500;
 }
@@ -104,7 +105,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .zone-dot {
@@ -117,7 +118,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .zone-range {
@@ -135,7 +136,7 @@
 // ── Кардіограма ───────────────────────────────────────────────
 .chart-wrap {
   width: 100%;
-  height: 120px;
+  height: var(--chart-height);
   background: #121212;
   border-radius: 8px;
   border: 2px solid transparent;
@@ -149,12 +150,13 @@
 .zones-legend {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
+  gap: 2px;
+  min-height: var(--zones-height);
 }
 
 .zone-segment {
   position: relative;
-  height: 32px;
+  height: 48px;
   border-radius: 6px;
   display: flex;
   flex-direction: column;
@@ -171,14 +173,14 @@
   }
 
   .seg-name {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.4px;
     line-height: 1;
   }
 
   .seg-min {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     margin-top: 2px;
   }
@@ -211,20 +213,42 @@
 .calibration-panel {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-  padding: 10px;
+  padding: 0;
   background: rgba(255, 255, 255, 0.03);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  max-height: 40px;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
 }
 
 .calibration-panel.calibrated {
   border-color: rgba(76, 175, 80, 0.45);
 }
 
-.calibration-status {
+.calibration-panel.expanded {
+  max-height: 240px;
+}
+
+.calib-toggle {
   display: flex;
   align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 var(--panel-padding);
+  cursor: pointer;
+}
+
+.calib-arrow {
+  margin-left: auto;
+  color: #9e9e9e;
+}
+
+.calib-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 var(--panel-padding) var(--panel-padding);
 }
 
 .badge {
@@ -252,15 +276,16 @@
 .calibration-buttons {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px;
+  gap: 6px;
 }
 
 .btn-calib,
 .btn-reset {
   border: none;
   border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;

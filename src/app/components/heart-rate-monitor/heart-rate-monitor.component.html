@@ -32,35 +32,33 @@
         <canvas #chartCanvas></canvas>
       </div>
 
-      <div class="calibration-panel" [class.calibrated]="synrgy.isCalibrated">
-        <div class="calibration-status">
-          <span *ngIf="!synrgy.isCalibrated" class="badge warning">
-            ⚠️ Не відкалібровано
-          </span>
-          <span *ngIf="synrgy.isCalibrated" class="badge success">
-            ✅ Відкалібровано
-          </span>
+      <div class="calibration-panel" [class.calibrated]="synrgy.isCalibrated" [class.expanded]="calibExpanded">
+        <div class="calib-toggle" (click)="toggleCalibPanel()">
+          <span *ngIf="!synrgy.isCalibrated" class="badge warning">⚠️ Не відкалібровано</span>
+          <span *ngIf="synrgy.isCalibrated" class="badge success">✅ Відкалібровано</span>
+          <span class="calib-arrow">{{ calibExpanded ? '▲' : '▼' }}</span>
         </div>
+        <div class="calib-content">
+          <div class="calibration-warning" *ngIf="synrgy.calibrationWarning">
+            {{ synrgy.calibrationWarning }}
+          </div>
 
-        <div class="calibration-warning" *ngIf="synrgy.calibrationWarning">
-          {{ synrgy.calibrationWarning }}
-        </div>
+          <div class="calibration-buttons">
+            <button class="btn-calib" (click)="captureA()" [class.done]="poseACaptured">
+              📐 Поза A — Рука пряма (180°)
+            </button>
+            <button class="btn-calib" (click)="captureB()" [class.done]="poseBCaptured">
+              📐 Поза B — Рука під 90°
+            </button>
+            <button class="btn-reset" (click)="resetCalibration()">
+              🔄 Скинути
+            </button>
+          </div>
 
-        <div class="calibration-buttons">
-          <button class="btn-calib" (click)="captureA()" [class.done]="poseACaptured">
-            📐 Поза A — Рука пряма (180°)
-          </button>
-          <button class="btn-calib" (click)="captureB()" [class.done]="poseBCaptured">
-            📐 Поза B — Рука під 90°
-          </button>
-          <button class="btn-reset" (click)="resetCalibration()">
-            🔄 Скинути
-          </button>
-        </div>
-
-        <div class="calibration-hint" *ngIf="!synrgy.isCalibrated">
-          Спочатку розігніть руку повністю → натисніть A,
-          потім зігніть до 90° → натисніть B
+          <div class="calibration-hint" *ngIf="!synrgy.isCalibrated">
+            Спочатку розігніть руку повністю → натисніть A,
+            потім зігніть до 90° → натисніть B
+          </div>
         </div>
       </div>
 

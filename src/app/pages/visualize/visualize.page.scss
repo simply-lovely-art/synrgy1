@@ -11,14 +11,16 @@
 .visualize-wrapper {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .canvas-area {
-  flex: 1;
+  flex: 1 1 0;
   position: relative;
   overflow: hidden;
-  min-height: 0;   // дозволяє flex-item стискатись нижче свого content-size
+  min-height: 40vh;
+  max-height: 55vh;
 }
 
 .three-canvas {
@@ -41,8 +43,12 @@
 }
 
 .bottom-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   flex-shrink: 0;
   background: #0a0a0f;
+  padding-bottom: 6px;
 }
 
 .overlay {
@@ -97,7 +103,7 @@
 
 // ── Кути ліктів у кутах екрана ────────────────────────────────
 .angle-value {
-  font-size: 40px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
   text-shadow: 0 2px 12px rgba(0,0,0,0.5);
@@ -130,7 +136,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 12px 2px;
+  padding: 0 var(--panel-padding);
+  min-height: 44px;
 }
 
 .bpm-indicator {
@@ -168,8 +175,9 @@
 .sensor-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 8px;
+  gap: 1px;
+  padding: 0 var(--panel-padding);
+  min-height: var(--strip-height);
 }
 
 .sensor-panel {
@@ -177,10 +185,10 @@
   border-radius: 8px;
   --background: rgba(20, 20, 40, 0.9);
 
-  ion-card-content { padding: 8px 10px; }
+  ion-card-content { padding: 6px 8px; }
 
   .panel-title {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -189,7 +197,7 @@
   }
 
   .panel-subtitle {
-    font-size: 9px;
+    font-size: 8px;
     color: #555;
     margin-bottom: 5px;
   }
@@ -198,7 +206,7 @@
     display: flex;
     justify-content: space-between;
     font-family: 'Courier New', monospace;
-    font-size: 11px;
+    font-size: var(--font-value);
     font-weight: 600;
   }
 
@@ -246,12 +254,13 @@
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 10px;
   padding: 10px;
-  min-width: 200px;
+  min-width: 190px;
 
   button {
     border: none;
     border-radius: 8px;
-    padding: 8px 12px;
+    min-height: 44px;
+    padding: 8px 10px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;

@@ -1,6 +1,6 @@
 // src/app/components/arm-viewer/arm-viewer.component.ts
 import {
-  Component, OnDestroy, AfterViewInit, Input,
+  Component, OnDestroy, AfterViewInit, Input, HostListener,
   ElementRef, ViewChild, NgZone,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -20,7 +20,7 @@ import { BleService } from '../../services/ble.service';
   styles: [`
     :host { display: block; }
     .arm-viewer-host { position: relative; width: 100%; }
-    .arm-canvas { display: block; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+    .arm-canvas { display: block; width: 100% !important; height: 100% !important; position: absolute; top: 0; left: 0; }
   `],
 })
 export class ArmViewerComponent implements AfterViewInit, OnDestroy {
@@ -50,8 +50,9 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => {
       this.initScene();
       this.startLoop();
-      this.resizeObserver = new ResizeObserver(() => this.onResize());
+      this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
       this.resizeObserver.observe(this.canvasRef.nativeElement.parentElement!);
+      this.resizeCanvas();
     }, 50);
   }
 
@@ -179,11 +180,13 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
     this.ngZone.runOutsideAngular(animate);
   }
 
-  private onResize(): void {
+  @HostListener('window:resize')
+  resizeCanvas(): void {
     if (!this.renderer || !this.camera) return;
     const canvas = this.canvasRef.nativeElement;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
+    const container = canvas.parentElement;
+    const w = container?.clientWidth ?? canvas.clientWidth;
+    const h = container?.clientHeight ?? canvas.clientHeight;
     if (w === 0 || h === 0) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
