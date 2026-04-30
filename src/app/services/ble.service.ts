@@ -1,6 +1,7 @@
 // src/app/services/ble.service.ts
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { BleClient } from '@capacitor-community/bluetooth-le';
 import { SynrgyService } from './synrgy.service';
 import { ArmState, newArmState } from '../models/synrgy-packet';
@@ -19,6 +20,7 @@ export class BleService {
 
   private deviceId: string | null = null;
   private decoder = new TextDecoder();
+  private packetSub: Subscription | null = null;
 
   // ── Device 2 (back) — незалежний стан ──────────────────────
   readonly statusBack$     = new BehaviorSubject<BleStatus>('disconnected');
@@ -59,29 +61,11 @@ export class BleService {
         CHAR_UUID,
         (value: DataView) => {
           const raw = this.decoder.decode(value);
-          try {
-            const parsed = JSON.parse(raw);
-            const s = parsed.s ?? parsed.sh;
-            const e = parsed.e ?? parsed.el;
-            if (Array.isArray(s) && s.length >= 6) {
-              this.arm.wrist = {
-                ax: s[0] ?? 0, ay: s[1] ?? 0, az: s[2] ?? 0,
-                gx: s[3] ?? 0, gy: s[4] ?? 0, gz: s[5] ?? 0
-              };
-            }
-            if (Array.isArray(e) && e.length >= 6) {
-              this.arm.forearm = {
-                ax: e[0] ?? 0, ay: e[1] ?? 0, az: e[2] ?? 0,
-                gx: e[3] ?? 0, gy: e[4] ?? 0, gz: e[5] ?? 0
-              };
-            }
-          } catch { /* не валідний JSON — ігноруємо */ }
-          const qWrist   = this.synrgy.quatFromAccel(this.arm.wrist);
-          const qForearm = this.synrgy.quatFromAccel(this.arm.forearm);
-          this.arm.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
           this.synrgy.processChunk(raw);
         }
       );
+      this.bindArmToPacketStream();
+      // FIXED: Bug #3 — arm state updated only via packet$ after fragment assembly
 
       this.isConnected = true;
       this.status$.next('connected');
@@ -106,7 +90,25 @@ export class BleService {
     this.deviceId = null;
     this.deviceName$.next('');
     this.synrgy.reset();
+    this.packetSub?.unsubscribe();
+    this.packetSub = null;
     this.status$.next('disconnected');
+  }
+
+  private bindArmToPacketStream(): void {
+    this.packetSub?.unsubscribe();
+    this.packetSub = this.synrgy.packet$.subscribe(packet => {
+      const pkt = packet as (typeof packet & { wrist?: ArmState['wrist']; forearm?: ArmState['forearm'] }) | null;
+      if (!pkt) return;
+
+      if (pkt.wrist !== undefined) this.arm.wrist = pkt.wrist;
+      if (pkt.forearm !== undefined) this.arm.forearm = pkt.forearm;
+      // FIXED: Fix #2 — use !== undefined to allow valid zero-vector IMU states
+
+      const qWrist = this.synrgy.quatFromAccel(this.arm.wrist);
+      const qForearm = this.synrgy.quatFromAccel(this.arm.forearm);
+      this.arm.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
+    });
   }
 
   // ── Device 2 (back): connect / disconnect ───────────────────

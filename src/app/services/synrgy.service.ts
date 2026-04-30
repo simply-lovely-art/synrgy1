@@ -133,12 +133,20 @@ export class SynrgyService {
 
   // ── Private: raw → processed ────────────────────────────────
   private process(raw: RawPacket): SynrgyPacket {
-    return {
+    const rawAny = raw as RawPacket & { s?: RawImuData; e?: RawImuData; i?: number };
+    const wrist = rawAny.s ?? raw.sh;
+    const forearm = rawAny.e ?? raw.el;
+    const ir = rawAny.i ?? raw.ir;
+    const packet = {
       ts:       raw.ts,
-      shoulder: this.toAngles(raw.sh),
-      elbow:    this.toAngles(raw.el),
-      health:   this.estimateHealth(raw.ir),
-    };
+      shoulder: this.toAngles(wrist),
+      elbow:    this.toAngles(forearm),
+      health:   this.estimateHealth(ir),
+      wrist,
+      forearm,
+    } as SynrgyPacket & { wrist: RawImuData; forearm: RawImuData };
+    // FIXED: Fix #3 — align firmware "s/e" and model "sh/el" field handling
+    return packet;
   }
 
   private toAngles(d: RawImuData): JointAngles {

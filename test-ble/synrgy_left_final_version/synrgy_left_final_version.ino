@@ -15,6 +15,17 @@ struct IMU { int16_t ax,ay,az,gx,gy,gz; };
 
 BLECharacteristic* pChar = nullptr;
 bool connected = false;
+unsigned long lastSampleAt = 0;
+
+uint32_t irSmooth[5] = {0, 0, 0, 0, 0};
+uint8_t irSmoothCount = 0;
+uint8_t irSmoothIdx = 0;
+uint32_t prev2IR = 0;
+uint32_t prev1IR = 0;
+bool hasPrev2 = false;
+bool hasPrev1 = false;
+unsigned long lastPeakAt = 0;
+int bpmEstimate = 0;
 
 class CB : public BLEServerCallbacks {
   void onConnect(BLEServer* s)    { connected = true;  Serial.println("Connected"); }
@@ -40,18 +51,86 @@ IMU mpuRead(uint8_t addr) {
 
 void max30102Init() {
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x09); Wire1.write(0x40); Wire1.endTransmission(); delay(100);
+  Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x04); Wire1.write(0x00); Wire1.endTransmission();
+  Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x05); Wire1.write(0x00); Wire1.endTransmission();
+  Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x06); Wire1.write(0x00); Wire1.endTransmission();
+  // FIXED: Bug #2 — explicit FIFO pointer reset after soft-reset
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x09); Wire1.write(0x03); Wire1.endTransmission();
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x0A); Wire1.write(0x27); Wire1.endTransmission();
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x0C); Wire1.write(0x24); Wire1.endTransmission();
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x0D); Wire1.write(0x24); Wire1.endTransmission();
 }
 
-uint32_t max30102IR() {
-  Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x07); Wire1.endTransmission(false);
-  Wire1.requestFrom(MAX_ADDR, (uint8_t)6);
-  Wire1.read(); Wire1.read(); Wire1.read(); // skip red
-  uint32_t ir = ((uint32_t)Wire1.read()<<16)|((uint32_t)Wire1.read()<<8)|Wire1.read();
-  return ir & 0x3FFFF;
+uint8_t maxReadReg(uint8_t reg) {
+  Wire1.beginTransmission(MAX_ADDR); Wire1.write(reg); Wire1.endTransmission(false);
+  Wire1.requestFrom(MAX_ADDR, (uint8_t)1);
+  return Wire1.available() ? Wire1.read() : 0;
+}
+
+uint32_t max30102LatestIR() {
+  static uint32_t lastValidIR = 0;
+  const uint8_t wr = maxReadReg(0x04);
+  const uint8_t rd = maxReadReg(0x06);
+  uint8_t available = (wr - rd + 32) % 32;
+  if (available == 0) return lastValidIR;
+
+  uint32_t latestIR = 0;
+  for (uint8_t i = 0; i < available; i++) {
+    Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x07); Wire1.endTransmission(false);
+    Wire1.requestFrom(MAX_ADDR, (uint8_t)6);
+    if (Wire1.available() >= 6) {
+      Wire1.read(); Wire1.read(); Wire1.read(); // red
+      latestIR = ((uint32_t)Wire1.read() << 16) | ((uint32_t)Wire1.read() << 8) | Wire1.read();
+      latestIR &= 0x3FFFF;
+    } else {
+      while (Wire1.available()) Wire1.read();
+    }
+  }
+  if (latestIR > 0) lastValidIR = latestIR;
+  // FIXED: Fix #1 — return last valid IR when FIFO is empty, never read garbage
+  return lastValidIR;
+}
+
+uint32_t smoothIR(uint32_t rawIR) {
+  irSmooth[irSmoothIdx] = rawIR;
+  irSmoothIdx = (irSmoothIdx + 1) % 5;
+  if (irSmoothCount < 5) irSmoothCount++;
+
+  uint64_t sum = 0;
+  for (uint8_t i = 0; i < irSmoothCount; i++) sum += irSmooth[i];
+  return irSmoothCount ? (uint32_t)(sum / irSmoothCount) : rawIR;
+}
+
+void updateBpm(uint32_t ir, unsigned long now) {
+  if (!hasPrev1) {
+    prev1IR = ir;
+    hasPrev1 = true;
+    return;
+  }
+  if (!hasPrev2) {
+    prev2IR = prev1IR;
+    prev1IR = ir;
+    hasPrev2 = true;
+    return;
+  }
+
+  const uint32_t baseline = (prev2IR + prev1IR + ir) / 3;
+  if (prev1IR > prev2IR && prev1IR > ir && prev1IR > baseline) {
+    const unsigned long peakAt = now - 25;
+    if (lastPeakAt > 0) {
+      const unsigned long interval = peakAt - lastPeakAt;
+      if (interval >= 300 && interval <= 1500) {
+        bpmEstimate = (int)(60000UL / interval);
+      }
+    }
+    if (lastPeakAt == 0 || (peakAt - lastPeakAt) >= 300) {
+      lastPeakAt = peakAt;
+    }
+  }
+
+  prev2IR = prev1IR;
+  prev1IR = ir;
+  // FIXED: Bug #4 — smoothed peak detection with 300–1500ms guards
 }
 
 void setup() {
@@ -75,11 +154,16 @@ void setup() {
 }
 
 void loop() {
-  if (!connected) { delay(100); return; }
+  if (!connected) return;
+  const unsigned long now = millis();
+  if (now - lastSampleAt < 50) return;
+  lastSampleAt = now;
 
   IMU sh = mpuRead(MPU_SH);
   IMU el = mpuRead(MPU_EL);
-  uint32_t ir = max30102IR();
+  const uint32_t latestIR = max30102LatestIR();
+  const uint32_t ir = smoothIR(latestIR);
+  updateBpm(ir, now);
 
   float sax=sh.ax/8192.f, say=sh.ay/8192.f, saz=sh.az/8192.f;
   float sgx=sh.gx/65.5f,  sgy=sh.gy/65.5f,  sgz=sh.gz/65.5f;
@@ -98,5 +182,4 @@ void loop() {
   pChar->setValue(buf);
   pChar->notify();
   Serial.print(buf);
-  delay(50);
 }
