@@ -81,7 +81,9 @@ export class ConnectPage {
   get isScanning(): boolean   { return this.status === 'scanning' || this.status === 'connecting'; }
 
   async onConnect(): Promise<void>    { await this.ble.connect(); }
-  async onDisconnect(): Promise<void> { await this.ble.disconnect(); }
+  async onDisconnect(): Promise<void> {
+    await this.ble.disconnect(this.ble.connectedDeviceId ?? undefined);
+  }
 
   // ── Пристрій 2 (спина) ──────────────────────────────────────
   get statusBack(): BleStatus  { return this.ble.statusBack$.value; }
@@ -90,7 +92,9 @@ export class ConnectPage {
   get isScanningBack(): boolean  { return this.statusBack === 'scanning' || this.statusBack === 'connecting'; }
 
   async onConnectBack(): Promise<void>    { await this.ble.connectBack(); }
-  async onDisconnectBack(): Promise<void> { await this.ble.disconnectBack(); }
+  async onDisconnectBack(): Promise<void> {
+    await this.ble.disconnect(this.ble.connectedDeviceIdBack ?? undefined);
+  }
 
   goToVisualize(): void  { this.router.navigate(['/visualize']); }
   goToExercises(): void  { this.router.navigate(['/exercises']); }

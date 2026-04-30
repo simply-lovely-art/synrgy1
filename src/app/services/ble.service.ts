@@ -37,6 +37,9 @@ export class BleService {
   isConnected     = false;
   isConnectedBack = false;
 
+  get connectedDeviceId(): string | null { return this.deviceId; }
+  get connectedDeviceIdBack(): string | null { return this.deviceIdBack; }
+
   constructor(private synrgy: SynrgyService) {}
 
   // ── Scan + Connect ─────────────────────────────────────────
@@ -76,13 +79,35 @@ export class BleService {
   }
 
   // ── Disconnect ─────────────────────────────────────────────
-  async disconnect(): Promise<void> {
-    if (!this.deviceId) return;
-    try {
-      await BleClient.stopNotifications(this.deviceId, SERVICE_UUID, CHAR_UUID);
-      await BleClient.disconnect(this.deviceId);
-    } catch { /* ignore */ }
-    this.onDisconnect();
+  async disconnect(deviceId?: string): Promise<void> {
+    if (!deviceId) {
+      console.warn('[BLE] disconnect called with empty deviceId');
+      return;
+    }
+
+    if (deviceId === this.deviceId) {
+      try {
+        await BleClient.stopNotifications(deviceId, SERVICE_UUID, CHAR_UUID);
+        await BleClient.disconnect(deviceId);
+      } catch (e) {
+        console.warn('[BLE] Disconnect error:', e);
+      }
+      this.onDisconnect();
+      return;
+    }
+
+    if (deviceId === this.deviceIdBack) {
+      try {
+        await BleClient.stopNotifications(deviceId, SERVICE_UUID, CHAR_UUID);
+        await BleClient.disconnect(deviceId);
+      } catch (e) {
+        console.warn('[BLE] Disconnect error:', e);
+      }
+      this.onDisconnectBack();
+      return;
+    }
+
+    console.warn('[BLE] disconnect called for unknown deviceId:', deviceId);
   }
 
   private onDisconnect(): void {
@@ -165,15 +190,6 @@ export class BleService {
       console.error('[back] BLE connect error:', err);
       this.statusBack$.next('error');
     }
-  }
-
-  async disconnectBack(): Promise<void> {
-    if (!this.deviceIdBack) return;
-    try {
-      await BleClient.stopNotifications(this.deviceIdBack, SERVICE_UUID, CHAR_UUID);
-      await BleClient.disconnect(this.deviceIdBack);
-    } catch { /* ignore */ }
-    this.onDisconnectBack();
   }
 
   private onDisconnectBack(): void {
