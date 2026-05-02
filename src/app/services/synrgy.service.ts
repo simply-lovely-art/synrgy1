@@ -273,6 +273,8 @@ export class SynrgyService {
   }
 
   // ── Heart-rate: simple peak detection on IR signal ──────────
+  private missingFingerCount = 0;
+
   private estimateHealth(ir: number): HealthData {
     const finger = ir > 50_000;
     
@@ -280,12 +282,17 @@ export class SynrgyService {
     if (Math.random() < 0.1) console.log('[HR] raw IR:', ir, '| computed bpm:', this.bpmEstimate, '| finger:', finger);
 
     if (!finger) {
-      this.irBuffer     = [];
-      this.lastPeakTime = 0;
-      this.bpmEstimate  = 0;
-      this.bpmHistory   = [];
-      return { bpm: 0, spo2: 0, finger: false };
+      this.missingFingerCount++;
+      if (this.missingFingerCount > 10) { // Скидаємо графік тільки якщо пальця немає > 500мс
+        this.irBuffer     = [];
+        this.lastPeakTime = 0;
+        this.bpmEstimate  = 0;
+        this.bpmHistory   = [];
+      }
+      return { bpm: this.bpmEstimate, spo2: 0, finger: false };
     }
+    
+    this.missingFingerCount = 0;
 
     const now = Date.now();
     this.irBuffer.push({ value: ir, time: now });
