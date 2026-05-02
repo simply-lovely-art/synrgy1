@@ -12,7 +12,17 @@ export class SynrgyService {
   readonly packet$ = new BehaviorSubject<SynrgyPacket | null>(null);
 
   // BLE chunks may be split across MTU boundaries — buffer until '\n'
-  private buffer = '';
+  private buffers: { [id: string]: string } = {};
+
+  public arm = {
+    forearm: { ax:0, ay:0, az:0, gx:0, gy:0, gz:0 },
+    wrist:   { ax:0, ay:0, az:0, gx:0, gy:0, gz:0 },
+  };
+
+  public armLeft = {
+    forearm: { ax:0, ay:0, az:0, gx:0, gy:0, gz:0 },
+    wrist:   { ax:0, ay:0, az:0, gx:0, gy:0, gz:0 },
+  };
 
   // ── Calibration offsets ─────────────────────────────────────
   calibOffsetArm:  { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
@@ -35,35 +45,56 @@ export class SynrgyService {
   private readonly EMA_ALPHA = 0.2; // lower = smoother, higher = more responsive
 
   // ── Public API ──────────────────────────────────────────────
-  processChunk(raw: string): void {
-    this.buffer += raw;
+  processChunk(raw: string, id: string = 'default'): void {
+    if (!this.buffers[id]) this.buffers[id] = '';
+    this.buffers[id] += raw;
 
     // Шукаємо повні JSON-об'єкти за балансом дужок (без \n)
-    let start = this.buffer.indexOf('{');
+    let start = this.buffers[id].indexOf('{');
     while (start !== -1) {
       let depth = 0;
       let end = -1;
-      for (let i = start; i < this.buffer.length; i++) {
-        if      (this.buffer[i] === '{') depth++;
-        else if (this.buffer[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
+      for (let i = start; i < this.buffers[id].length; i++) {
+        if      (this.buffers[id][i] === '{') depth++;
+        else if (this.buffers[id][i] === '}') { depth--; if (depth === 0) { end = i; break; } }
       }
       if (end === -1) break;                       // неповний JSON — чекаємо наступний chunk
 
-      const candidate = this.buffer.slice(start, end + 1);
-      this.buffer = this.buffer.slice(end + 1);    // споживаємо оброблену частину
+      const candidate = this.buffers[id].slice(start, end + 1);
+      this.buffers[id] = this.buffers[id].slice(end + 1);    // споживаємо оброблену частину
 
       try {
         const parsed = JSON.parse(candidate);
+
+        // Right arm
+        if (parsed.s && parsed.e) {
+          const s = parsed.s; const e = parsed.e;
+          this.arm.forearm = { ax: e[0], ay: e[1], az: e[2], gx: e[3], gy: e[4], gz: e[5] };
+          this.arm.wrist   = { ax: s[0], ay: s[1], az: s[2], gx: s[3], gy: s[4], gz: s[5] };
+        }
+
+        // Left arm
+        if (parsed.sl && parsed.el) {
+          const sl = parsed.sl; const el = parsed.el;
+          this.armLeft.forearm = { ax: el[0], ay: el[1], az: el[2], gx: el[3], gy: el[4], gz: el[5] };
+          this.armLeft.wrist   = { ax: sl[0], ay: sl[1], az: sl[2], gx: sl[3], gy: sl[4], gz: sl[5] };
+        }
+
         const ts = parsed.ts ?? parsed.t  ?? Date.now();
-        const sh = this.toImu(parsed.sh ?? parsed.s);
-        const el = this.toImu(parsed.el ?? parsed.e);
+        const sh = this.toImu(parsed.sh ?? parsed.s ?? parsed.sl);
+        const el = this.toImu(parsed.el ?? parsed.e ?? parsed.el);
         const ir = parsed.ir ?? parsed.i  ?? 0;
-        if (!sh || !el) { start = this.buffer.indexOf('{'); continue; }
+        
+        // Log exactly as requested
+        console.log('[HR] raw IR:', ir, '| finger:', ir > 50000);
+        
+        if (!sh || !el) { start = this.buffers[id].indexOf('{'); continue; }
+        
         const pkt: RawPacket = { ts, sh, el, ir };
         this.packet$.next(this.process(pkt));
       } catch { /* malformed JSON — skip */ }
 
-      start = this.buffer.indexOf('{');
+      start = this.buffers[id].indexOf('{');
     }
   }
 
@@ -209,7 +240,7 @@ export class SynrgyService {
   }
 
   reset(): void {
-    this.buffer       = '';
+    this.buffers      = {};
     this.irBuffer     = [];
     this.lastPeakTime = 0;
     this.bpmEstimate  = 0;
@@ -244,6 +275,9 @@ export class SynrgyService {
   // ── Heart-rate: simple peak detection on IR signal ──────────
   private estimateHealth(ir: number): HealthData {
     const finger = ir > 50_000;
+    
+    // Debug log to verify IR signal flow
+    if (Math.random() < 0.1) console.log('[HR] raw IR:', ir, '| computed bpm:', this.bpmEstimate, '| finger:', finger);
 
     if (!finger) {
       this.irBuffer     = [];

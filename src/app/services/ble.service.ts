@@ -47,38 +47,28 @@ export class BleService {
   async connect(): Promise<void> {
     try {
       this.status$.next('scanning');
-      await BleClient.initialize();
 
       const device = await BleClient.requestDevice({
         services: [SERVICE_UUID],
+        optionalServices: [SERVICE_UUID],
       });
+      console.log('[BLE] requestDevice result:', device);
 
       this.status$.next('connecting');
       this.deviceId = device.deviceId;
-      this.deviceName$.next(device.name ?? device.deviceId);
+      const deviceName = device.name ?? device.deviceId;
+      this.deviceName$.next(deviceName);
+      console.log('[BLE] connecting to:', this.deviceId, 'name:', deviceName);
 
       await BleClient.connect(this.deviceId, () => this.onDisconnect());
 
-      let charUuid = (device.name ?? '').includes('SYNRGY-L') 
-        ? CHAR_UUID_LEFT 
-        : CHAR_UUID_RIGHT;
-
       const notifyCallback = (value: DataView) => {
         const raw = this.decoder.decode(value);
+        if (Math.random() < 0.05) console.log('[BLE] first packet raw:', raw.substring(0, 80));
         this.synrgy.processChunk(raw);
       };
 
-      try {
-        await BleClient.startNotifications(this.deviceId, SERVICE_UUID, charUuid, notifyCallback);
-      } catch (err) {
-        console.warn(`[BLE] Failed to subscribe to ${charUuid}, trying fallback...`, err);
-        charUuid = charUuid === CHAR_UUID_LEFT ? CHAR_UUID_RIGHT : CHAR_UUID_LEFT;
-        await BleClient.startNotifications(this.deviceId, SERVICE_UUID, charUuid, notifyCallback);
-        
-        // Update name if fallback succeeded
-        if (charUuid === CHAR_UUID_LEFT) this.deviceName$.next('SYNRGY-L (fallback)');
-        else this.deviceName$.next('SYNRGY-R (fallback)');
-      }
+      await this.startNotificationsWithFallback(this.deviceId, deviceName, notifyCallback, false);
       this.bindArmToPacketStream();
       // FIXED: Bug #3 — arm state updated only via packet$ after fragment assembly
 
@@ -138,18 +128,22 @@ export class BleService {
 
   private bindArmToPacketStream(): void {
     this.packetSub?.unsubscribe();
-    this.packetSub = this.synrgy.packet$.subscribe(packet => {
-      const pkt = packet as (typeof packet & { wrist?: ArmState['wrist']; forearm?: ArmState['forearm'] }) | null;
-      if (!pkt) return;
-
-      if (pkt.wrist !== undefined) this.arm.wrist = pkt.wrist;
-      if (pkt.forearm !== undefined) this.arm.forearm = pkt.forearm;
-      // FIXED: Fix #2 — use !== undefined to allow valid zero-vector IMU states
+    this.packetSub = this.synrgy.packet$.subscribe(() => {
+      this.arm.wrist = { ...this.synrgy.arm.wrist };
+      this.arm.forearm = { ...this.synrgy.arm.forearm };
+      
+      this.armBack.wrist = { ...this.synrgy.armLeft.wrist };
+      this.armBack.forearm = { ...this.synrgy.armLeft.forearm };
 
       const qWrist = this.synrgy.quatFromAccel(this.arm.wrist);
       const qForearm = this.synrgy.quatFromAccel(this.arm.forearm);
       const rawAngle = this.synrgy.angleBetween(qWrist, qForearm);
       this.arm.elbowAngle = this.synrgy.processElbowAngle(rawAngle);
+
+      const qWristB = this.synrgy.quatFromAccel(this.armBack.wrist);
+      const qForearmB = this.synrgy.quatFromAccel(this.armBack.forearm);
+      const rawAngleB = this.synrgy.angleBetween(qWristB, qForearmB);
+      this.armBack.elbowAngle = this.synrgy.processElbowAngle(rawAngleB);
     });
   }
 
@@ -157,59 +151,29 @@ export class BleService {
   async connectBack(): Promise<void> {
     try {
       this.statusBack$.next('scanning');
-      await BleClient.initialize();
 
       const device = await BleClient.requestDevice({
         services: [SERVICE_UUID],
+        optionalServices: [SERVICE_UUID],
       });
+      console.log('[BLE] requestDevice (back) result:', device);
 
       this.statusBack$.next('connecting');
       this.deviceIdBack = device.deviceId;
-      this.deviceNameBack$.next(device.name ?? device.deviceId);
+      const deviceName = device.name ?? device.deviceId;
+      this.deviceNameBack$.next(deviceName);
+      console.log('[BLE] connecting back to:', this.deviceIdBack, 'name:', deviceName);
 
       await BleClient.connect(this.deviceIdBack, () => this.onDisconnectBack());
 
-      let charUuid = (device.name ?? '').includes('SYNRGY-L') 
-        ? CHAR_UUID_LEFT 
-        : CHAR_UUID_RIGHT;
-
       const notifyCallbackBack = (value: DataView) => {
         const raw = this.decoder.decode(value);
-        try {
-          const parsed = JSON.parse(raw);
-          const s = parsed.s ?? parsed.sh ?? parsed.sl;
-          const e = parsed.e ?? parsed.el;
-          if (Array.isArray(s) && s.length >= 6) {
-            this.armBack.wrist = {
-              ax: s[0] ?? 0, ay: s[1] ?? 0, az: s[2] ?? 0,
-              gx: s[3] ?? 0, gy: s[4] ?? 0, gz: s[5] ?? 0
-            };
-          }
-          if (Array.isArray(e) && e.length >= 6) {
-            this.armBack.forearm = {
-              ax: e[0] ?? 0, ay: e[1] ?? 0, az: e[2] ?? 0,
-              gx: e[3] ?? 0, gy: e[4] ?? 0, gz: e[5] ?? 0
-            };
-          }
-        } catch { /* не валідний JSON — ігноруємо */ }
-        const qWrist   = this.synrgy.quatFromAccel(this.armBack.wrist);
-        const qForearm = this.synrgy.quatFromAccel(this.armBack.forearm);
-        this.armBack.elbowAngle = this.synrgy.angleBetween(qWrist, qForearm);
-        console.log('[back] BLE raw:', raw);
+        if (Math.random() < 0.05) console.log('[BLE] (back) first packet raw:', raw.substring(0, 80));
+        this.synrgy.processChunk(raw, 'left');
         this.rawBack$.next(raw);
       };
 
-      try {
-        await BleClient.startNotifications(this.deviceIdBack, SERVICE_UUID, charUuid, notifyCallbackBack);
-      } catch (err) {
-        console.warn(`[back] Failed to subscribe to ${charUuid}, trying fallback...`, err);
-        charUuid = charUuid === CHAR_UUID_LEFT ? CHAR_UUID_RIGHT : CHAR_UUID_LEFT;
-        await BleClient.startNotifications(this.deviceIdBack, SERVICE_UUID, charUuid, notifyCallbackBack);
-        
-        // Update name if fallback succeeded
-        if (charUuid === CHAR_UUID_LEFT) this.deviceNameBack$.next('SYNRGY-L (fallback)');
-        else this.deviceNameBack$.next('SYNRGY-R (fallback)');
-      }
+      await this.startNotificationsWithFallback(this.deviceIdBack, deviceName, notifyCallbackBack, true);
 
       this.isConnectedBack = true;
       this.statusBack$.next('connected');
@@ -225,5 +189,37 @@ export class BleService {
     this.deviceNameBack$.next('');
     this.rawBack$.next(null);
     this.statusBack$.next('disconnected');
+  }
+
+  private async startNotificationsWithFallback(
+    deviceId: string,
+    deviceName: string,
+    callback: (value: DataView) => void,
+    isBack: boolean
+  ): Promise<void> {
+    const uuids = deviceName.includes('SYNRGY-L')
+      ? [CHAR_UUID_LEFT, CHAR_UUID_RIGHT]
+      : [CHAR_UUID_RIGHT, CHAR_UUID_LEFT];
+
+    for (const uuid of uuids) {
+      try {
+        console.log(`[BLE] startNotifications UUID: ${uuid} for ${deviceName || deviceId}`);
+        await BleClient.startNotifications(deviceId, SERVICE_UUID, uuid, callback);
+        console.log(`[BLE] Connected with UUID: ${uuid}`);
+        
+        // Update name if fallback was used and succeeded
+        if (uuid === CHAR_UUID_LEFT && !deviceName.includes('SYNRGY-L')) {
+          if (isBack) this.deviceNameBack$.next('SYNRGY-L (fallback)');
+          else this.deviceName$.next('SYNRGY-L (fallback)');
+        } else if (uuid === CHAR_UUID_RIGHT && !deviceName.includes('SYNRGY-R')) {
+          if (isBack) this.deviceNameBack$.next('SYNRGY-R (fallback)');
+          else this.deviceName$.next('SYNRGY-R (fallback)');
+        }
+        return;
+      } catch (e) {
+        console.warn(`[BLE] UUID ${uuid} failed, trying next...`, e);
+      }
+    }
+    throw new Error('[BLE] All UUIDs failed');
   }
 }
