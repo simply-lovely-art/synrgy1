@@ -81,6 +81,7 @@ IMU mpuRead(uint8_t addr) {
   return d;
 }
 
+// ── MAX30102 ───────────────────────────────────────────
 void max30102Init() {
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x09); Wire1.write(0x40); Wire1.endTransmission(); delay(100);
   Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x04); Wire1.write(0x00); Wire1.endTransmission();
@@ -111,16 +112,15 @@ uint32_t max30102LatestIR() {
     Wire1.beginTransmission(MAX_ADDR); Wire1.write(0x07); Wire1.endTransmission(false);
     Wire1.requestFrom(MAX_ADDR, (uint8_t)6);
     if (Wire1.available() >= 6) {
-      Wire1.read(); Wire1.read(); Wire1.read(); // skip red
-      latestIR = ((uint32_t)Wire1.read() << 16)
-               | ((uint32_t)Wire1.read() << 8)
-               |  (uint32_t)Wire1.read();
+      Wire1.read(); Wire1.read(); Wire1.read(); // red
+      latestIR = ((uint32_t)Wire1.read() << 16) | ((uint32_t)Wire1.read() << 8) | Wire1.read();
       latestIR &= 0x3FFFF;
     } else {
       while (Wire1.available()) Wire1.read();
     }
   }
   if (latestIR > 0) lastValidIR = latestIR;
+  // FIXED: Fix #1 — return last valid IR when FIFO is empty, never read garbage
   return lastValidIR;
 }
 
@@ -135,19 +135,35 @@ uint32_t smoothIR(uint32_t rawIR) {
 }
 
 void updateBpm(uint32_t ir, unsigned long now) {
-  if (!hasPrev1) { prev1IR = ir; hasPrev1 = true; return; }
-  if (!hasPrev2) { prev2IR = prev1IR; prev1IR = ir; hasPrev2 = true; return; }
+  if (!hasPrev1) {
+    prev1IR = ir;
+    hasPrev1 = true;
+    return;
+  }
+  if (!hasPrev2) {
+    prev2IR = prev1IR;
+    prev1IR = ir;
+    hasPrev2 = true;
+    return;
+  }
 
   const uint32_t baseline = (prev2IR + prev1IR + ir) / 3;
   if (prev1IR > prev2IR && prev1IR > ir && prev1IR > baseline) {
-    const unsigned long interval = now - lastPeakAt;
-    if (lastPeakAt > 0 && interval >= 300 && interval <= 1500) {
-      bpmEstimate = (int)(60000UL / interval);
+    const unsigned long peakAt = now - 25;
+    if (lastPeakAt > 0) {
+      const unsigned long interval = peakAt - lastPeakAt;
+      if (interval >= 300 && interval <= 1500) {
+        bpmEstimate = (int)(60000UL / interval);
+      }
     }
-    if (lastPeakAt == 0 || interval >= 300) lastPeakAt = now;
+    if (lastPeakAt == 0 || (peakAt - lastPeakAt) >= 300) {
+      lastPeakAt = peakAt;
+    }
   }
+
   prev2IR = prev1IR;
   prev1IR = ir;
+  // FIXED: Bug #4 — smoothed peak detection with 300–1500ms guards
 }
 
 // ── Setup ──────────────────────────────────────────────
