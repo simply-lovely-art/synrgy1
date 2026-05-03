@@ -37,6 +37,17 @@ export class SynrgyService {
   public elbowAngleR = 180;
   public elbowAngleL = 180;
 
+  private wizardCalibration: {
+    capturedAt: number;
+    poses: Array<{
+      back: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      forearmR: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      wristR: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      forearmL: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      wristL: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+    } | null>;
+  } | null = null;
+
   // ── Calibration offsets ─────────────────────────────────────
   calibOffsetArm:  { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
   calibOffsetBack: { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
@@ -266,13 +277,40 @@ export class SynrgyService {
     this.saveCalibrationToStorage();
   }
 
-  applyCalibration(rawAngle: number): number {
+  applyCalibration(): void;
+  applyCalibration(rawAngle: number): number;
+  applyCalibration(rawAngle?: number): number | void {
+    if (typeof rawAngle !== 'number') {
+      // Wizard finalize: mark calibrated + persist wizard snapshot if present
+      this.isCalibrated = true;
+      this.calibrationWarning = null;
+      this.saveCalibrationToStorage();
+      this.saveWizardCalibrationToStorage();
+      return;
+    }
     if (!this.isCalibrated || this.poseA === null || this.poseB === null) {
       return rawAngle;
     }
     const scale = 90 / (this.poseA - this.poseB);
     const calibrated = 180 + (rawAngle - this.poseA) * scale;
     return Math.min(180, Math.max(0, calibrated));
+  }
+
+  saveCalibPose(
+    idx: number,
+    data: {
+      back: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      forearmR: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      wristR: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      forearmL: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+      wristL: { ax: number; ay: number; az: number; gx: number; gy: number; gz: number };
+    }
+  ): void {
+    if (!this.wizardCalibration) {
+      this.wizardCalibration = { capturedAt: Date.now(), poses: Array(8).fill(null) };
+    }
+    if (idx < 0 || idx >= 8) return;
+    this.wizardCalibration.poses[idx] = data;
   }
 
   smoothAngle(angle: number): number {
@@ -293,8 +331,10 @@ export class SynrgyService {
     this.isCalibrated = false;
     this.calibrationWarning = null;
     this.emaAngle = null;
+    this.wizardCalibration = null;
     try {
       localStorage.removeItem('synrgy_calibration');
+      localStorage.removeItem('synrgy_wizard_calibration');
     } catch (_) {}
   }
 
@@ -304,6 +344,13 @@ export class SynrgyService {
         poseA: this.poseA,
         poseB: this.poseB,
       }));
+    } catch (_) {}
+  }
+
+  private saveWizardCalibrationToStorage(): void {
+    try {
+      if (!this.wizardCalibration) return;
+      localStorage.setItem('synrgy_wizard_calibration', JSON.stringify(this.wizardCalibration));
     } catch (_) {}
   }
 

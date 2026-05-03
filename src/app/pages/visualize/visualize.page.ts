@@ -7,7 +7,18 @@ import {
 } from '@ionic/angular/standalone';
 import { ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { arrowBack, checkmarkCircle, warning } from 'ionicons/icons';
+import {
+  arrowBack,
+  checkmarkCircle,
+  warning,
+  warningOutline,
+  personOutline,
+  bodyOutline,
+  arrowForwardOutline,
+  arrowUpOutline,
+  fitnessOutline,
+  closeCircle,
+} from 'ionicons/icons';
 import { interval, Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
@@ -59,6 +70,76 @@ export class VisualizePage implements OnInit, OnDestroy {
   isExerciseActive = false;
   repFlash = false;
 
+  showCalibWarning = false;
+
+  readonly CALIB_POSES = [
+    {
+      id: 1,
+      name: 'N-pose',
+      instruction: 'Стань прямо. Руки вздовж тіла, долоні до стегон.',
+      icon: 'person-outline',
+      checkFn: (s: SynrgyService) =>
+        Math.abs(s.back.az + 1) < 0.15 &&
+        Math.abs(s.arm.forearm.az + 1) < 0.2
+    },
+    {
+      id: 2,
+      name: 'T-pose',
+      instruction: 'Розведи руки горизонтально в сторони. Лікті прямі.',
+      icon: 'body-outline',
+      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ax) > 0.8
+    },
+    {
+      id: 3,
+      name: 'T-pose спиною',
+      instruction: 'Та сама T-поза, але розвернись спиною до екрану.',
+      icon: 'body-outline',
+      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ax) > 0.8
+    },
+    {
+      id: 4,
+      name: 'Руки вперед',
+      instruction: 'Витягни обидві руки прямо вперед горизонтально.',
+      icon: 'arrow-forward-outline',
+      checkFn: (s: SynrgyService) => s.arm.forearm.ay < -0.7
+    },
+    {
+      id: 5,
+      name: 'Руки вгору',
+      instruction: 'Підніми обидві руки вертикально вгору. Лікті прямі.',
+      icon: 'arrow-up-outline',
+      checkFn: (s: SynrgyService) => s.arm.forearm.az > 0.8
+    },
+    {
+      id: 6,
+      name: 'Лікті 90° вперед',
+      instruction: 'Плечі вздовж тіла, лікті зігнуті 90°, передпліччя вперед.',
+      icon: 'fitness-outline',
+      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ay + 1) < 0.2
+    },
+    {
+      id: 7,
+      name: 'Лікті 90° в сторони',
+      instruction: 'Лікті зігнуті 90°, передпліччя горизонтально в сторони.',
+      icon: 'fitness-outline',
+      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ax) > 0.7
+    },
+    {
+      id: 8,
+      name: 'Лікті 90° вниз',
+      instruction: 'Лікті зігнуті 90°, передпліччя дивляться вниз (як при старті віджимання).',
+      icon: 'fitness-outline',
+      checkFn: (s: SynrgyService) => s.arm.forearm.az < -0.7
+    },
+  ] as const;
+
+  currentPoseIdx = 0;
+  isCalibrating = false;
+  poseOk = false;
+  holdProgress = 0;
+  private holdTimer?: ReturnType<typeof setInterval>;
+  private checkInterval?: ReturnType<typeof setInterval>;
+
   // Rep counter state machine
   private repState: 'idle' | 'going_down' | 'bottom' | 'going_up' = 'idle';
   private repAngleBuffer: number[] = [];
@@ -73,7 +154,18 @@ export class VisualizePage implements OnInit, OnDestroy {
     private ble: BleService,
     private toastCtrl: ToastController,
   ) {
-    addIcons({ arrowBack, checkmarkCircle, warning });
+    addIcons({
+      arrowBack,
+      checkmarkCircle,
+      warning,
+      warningOutline,
+      personOutline,
+      bodyOutline,
+      arrowForwardOutline,
+      arrowUpOutline,
+      fitnessOutline,
+      closeCircle,
+    });
   }
 
   ngOnInit(): void {
@@ -91,10 +183,16 @@ export class VisualizePage implements OnInit, OnDestroy {
       });
 
     this.onExerciseChange();
+
+    if (!this.synrgy.isCalibrated) {
+      this.showCalibWarning = true;
+    }
   }
 
   ngOnDestroy(): void {
     this.repSub?.unsubscribe();
+    this.cancelHoldTimer();
+    if (this.checkInterval) clearInterval(this.checkInterval);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -209,5 +307,84 @@ export class VisualizePage implements OnInit, OnDestroy {
   private triggerRepFeedback() {
     this.repFlash = true;
     setTimeout(() => this.repFlash = false, 400);
+  }
+
+  get currentPose() {
+    return this.CALIB_POSES[this.currentPoseIdx];
+  }
+
+  startCalibration() {
+    this.showCalibWarning = false;
+    this.isCalibrating = true;
+    this.currentPoseIdx = 0;
+    this.startPoseCheck();
+  }
+
+  skipCalibration() {
+    this.showCalibWarning = false;
+  }
+
+  private startPoseCheck() {
+    this.poseOk = false;
+    this.holdProgress = 0;
+    if (this.checkInterval) clearInterval(this.checkInterval);
+
+    this.checkInterval = setInterval(() => {
+      const pose = this.CALIB_POSES[this.currentPoseIdx];
+      const ok = pose.checkFn(this.synrgy);
+
+      if (ok !== this.poseOk) {
+        this.poseOk = ok;
+        if (ok) this.startHoldTimer();
+        else this.cancelHoldTimer();
+      }
+    }, 100);
+  }
+
+  private startHoldTimer() {
+    this.cancelHoldTimer();
+    let elapsed = 0;
+    this.holdTimer = setInterval(() => {
+      elapsed += 100;
+      this.holdProgress = (elapsed / 3000) * 100;
+      if (elapsed >= 3000) {
+        this.captureCalibPose(this.currentPoseIdx);
+        this.nextPose();
+      }
+    }, 100);
+  }
+
+  private cancelHoldTimer() {
+    if (this.holdTimer) clearInterval(this.holdTimer);
+    this.holdTimer = undefined;
+    this.holdProgress = 0;
+  }
+
+  private captureCalibPose(idx: number) {
+    this.synrgy.saveCalibPose(idx, {
+      back: { ...this.synrgy.back },
+      forearmR: { ...this.synrgy.arm.forearm },
+      wristR: { ...this.synrgy.arm.wrist },
+      forearmL: { ...this.synrgy.armLeft.forearm },
+      wristL: { ...this.synrgy.armLeft.wrist },
+    });
+  }
+
+  private nextPose() {
+    this.cancelHoldTimer();
+    if (this.checkInterval) clearInterval(this.checkInterval);
+    this.checkInterval = undefined;
+
+    this.currentPoseIdx++;
+    if (this.currentPoseIdx >= this.CALIB_POSES.length) {
+      this.finishCalibration();
+    } else {
+      setTimeout(() => this.startPoseCheck(), 500);
+    }
+  }
+
+  private finishCalibration() {
+    this.isCalibrating = false;
+    this.synrgy.applyCalibration();
   }
 }

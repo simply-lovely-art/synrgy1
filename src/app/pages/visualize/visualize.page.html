@@ -11,6 +11,20 @@
 <ion-content class="visualize-content">
   <div class="page-wrapper visualize-page">
 
+    <div class="calib-warning-overlay" *ngIf="showCalibWarning">
+      <div class="calib-warning-card">
+        <ion-icon name="warning-outline" class="warn-icon"></ion-icon>
+        <h2>Необхідна калібровка</h2>
+        <p>Для точного відстеження рухів спочатку виконайте калібровку в 8 позах.</p>
+        <ion-button expand="block" (click)="startCalibration()">
+          Розпочати калібровку
+        </ion-button>
+        <ion-button fill="clear" (click)="skipCalibration()">
+          Пропустити (менша точність)
+        </ion-button>
+      </div>
+    </div>
+
     <div class="left-panel">
       <h2 class="panel-title">Розумний Трекер Рухів</h2>
 
@@ -42,6 +56,35 @@
 
       <!-- Three.js arm viewer — extracted to standalone component -->
       <app-arm-viewer class="full-viewer"></app-arm-viewer>
+
+      <div class="calib-wizard" *ngIf="isCalibrating">
+        <div class="pose-card" [class.pose-ok]="poseOk" [class.pose-fail]="!poseOk">
+
+          <div class="pose-progress">
+            <span *ngFor="let p of CALIB_POSES; let i = index"
+                  class="progress-dot"
+                  [class.done]="i < currentPoseIdx"
+                  [class.active]="i === currentPoseIdx">
+            </span>
+          </div>
+
+          <div class="pose-number">{{ currentPoseIdx + 1 }} / {{ CALIB_POSES.length }}</div>
+          <ion-icon [name]="currentPose.icon" class="pose-icon"
+                    [class.green]="poseOk" [class.red]="!poseOk"></ion-icon>
+          <h2>{{ currentPose.name }}</h2>
+          <p>{{ currentPose.instruction }}</p>
+
+          <div class="pose-status" [class.ok]="poseOk" [class.fail]="!poseOk">
+            <ion-icon [name]="poseOk ? 'checkmark-circle' : 'close-circle'"></ion-icon>
+            {{ poseOk ? 'Позу прийнято! Утримуй...' : 'Прийми позу...' }}
+          </div>
+
+          <div class="hold-timer" *ngIf="poseOk">
+            <div class="hold-bar" [style.width.%]="holdProgress"></div>
+          </div>
+
+        </div>
+      </div>
 
       <!-- Бейдж "не підключені" (по центру canvas) -->
       <div *ngIf="!connected" class="status-overlay">
