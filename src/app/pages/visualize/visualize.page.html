@@ -9,25 +9,37 @@
 </ion-header>
 
 <ion-content class="visualize-content">
-  <div class="visualize-wrapper visualize-page">
+  <div class="page-wrapper visualize-page">
+
+    <div class="left-panel">
+      <h2 class="panel-title">Розумний Трекер Рухів</h2>
+
+      <div class="exercise-row">
+        <select [(ngModel)]="selectedExercise" (change)="onExerciseChange()" class="exercise-select">
+          <option value="bicep_curl">Вправи з гантелями для згинання рук</option>
+          <option value="shoulder_press">Жим плечей</option>
+          <option value="lateral_raise">Підняття рук у сторони</option>
+          <option value="front_raise">Підняття рук вперед</option>
+          <option value="tricep_extension">Розгинання трицепса</option>
+          <option value="overhead_press">Жим вгору</option>
+        </select>
+        <ion-button class="start-btn" (click)="startExercise()">
+          Старт ({{ targetReps }})
+        </ion-button>
+      </div>
+
+      <!-- Calibration status -->
+      <div class="calib-status" [class.calibrated]="synrgy.isCalibrated" (click)="toggleCalibPanel()">
+        <ion-icon [name]="synrgy.isCalibrated ? 'checkmark-circle' : 'warning'"></ion-icon>
+        {{ synrgy.isCalibrated ? 'Скалібровано ✓' : 'Потрібна калібровка' }}
+      </div>
+    </div>
 
     <!-- ── Зона canvas (займає весь вільний простір) ────────── -->
-    <div class="canvas-area">
+    <div class="canvas-container">
 
       <!-- Three.js arm viewer — extracted to standalone component -->
       <app-arm-viewer class="full-viewer"></app-arm-viewer>
-
-      <!-- Лівий лікоть (top-left поверх canvas) -->
-      <div class="overlay top-left">
-        <div class="angle-value left-color">{{ leftElbow }}°</div>
-        <div class="angle-label">Лівий лікоть</div>
-      </div>
-
-      <!-- Правий лікоть (top-right поверх canvas) -->
-      <div class="overlay top-right">
-        <div class="angle-value right-color">{{ rightElbow }}°</div>
-        <div class="angle-label">Правий лікоть</div>
-      </div>
 
       <!-- Бейдж "не підключені" (по центру canvas) -->
       <div *ngIf="!connected" class="status-overlay">
@@ -35,11 +47,6 @@
       </div>
 
       <div class="viz-overlay">
-        <div class="calib-indicator" [class.ok]="synrgy.isCalibrated" (click)="toggleCalibPanel()">
-          <span *ngIf="synrgy.isCalibrated">🎯 Відкалібровано</span>
-          <span *ngIf="!synrgy.isCalibrated">⚠️ Калібрування</span>
-        </div>
-
         <div class="calib-float-panel" *ngIf="showCalibPanel">
           <button (click)="captureA()" [class.done]="poseACaptured">
             📐 A — Пряма (180°)
@@ -54,6 +61,32 @@
             {{ synrgy.calibrationWarning }}
           </div>
         </div>
+      </div>
+
+      <p class="canvas-hint">Використовуйте мишу (або дотик) для обертання 3D камери</p>
+
+    </div>
+
+    <!-- Stats bar — between canvas and sensor tiles -->
+    <div class="stats-bar">
+
+      <div class="stat-item">
+        <span class="stat-val">{{ repCount }} <span class="stat-of">/ {{ targetReps }}</span></span>
+        <span class="stat-lbl">Повторень</span>
+      </div>
+
+      <div class="stat-divider"></div>
+
+      <div class="stat-item">
+        <span class="stat-val">{{ currentAngle | number:'1.0-0' }}°</span>
+        <span class="stat-lbl">Кут ліктя</span>
+      </div>
+
+      <div class="stat-divider"></div>
+
+      <div class="stat-item">
+        <span class="stat-val">{{ synrgy.backTilt.pitch | number:'1.0-0' }}°</span>
+        <span class="stat-lbl">Нахил спини</span>
       </div>
 
     </div>

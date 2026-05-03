@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import { SynrgyService } from '../../services/synrgy.service';
 import { BleService } from '../../services/ble.service';
 
@@ -32,14 +33,27 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
   private renderer!:        THREE.WebGLRenderer;
   private scene!:           THREE.Scene;
   private camera!:          THREE.PerspectiveCamera;
+  private controls!:        OrbitControls;
   private frameId          = 0;
   private resizeObserver!:  ResizeObserver;
 
-  private shoulderPivot!:     THREE.Object3D;
-  private elbowPivot!:        THREE.Object3D;
-  private leftShoulderPivot!: THREE.Object3D;
-  private leftElbowPivot!:    THREE.Object3D;
-  private torso!:             THREE.Mesh;
+  private head!:         THREE.Mesh;
+  private torso!:        THREE.Mesh;
+  private hips!:         THREE.Mesh;
+  
+  private shoulderR!:    THREE.Object3D;
+  private elbowR!:       THREE.Object3D;
+  private wristMarkerR!: THREE.Mesh;
+  
+  private shoulderL!:    THREE.Object3D;
+  private elbowL!:       THREE.Object3D;
+  private wristMarkerL!: THREE.Mesh;
+  
+  private hipR!:         THREE.Object3D;
+  private kneeR!:        THREE.Object3D;
+  
+  private hipL!:         THREE.Object3D;
+  private kneeL!:        THREE.Object3D;
 
   constructor(
     private synrgy: SynrgyService,
@@ -61,6 +75,7 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.frameId);
     this.resizeObserver?.disconnect();
     this.renderer?.dispose();
+    this.controls?.dispose();
   }
 
   // ── Scene ──────────────────────────────────────────────────
@@ -72,85 +87,169 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setSize(w, h, false);
     this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.shadowMap.enabled = true;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x111111);
 
     this.camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
     this.camera.position.set(3, 3, 8);
     this.camera.lookAt(0, 1.5, 0);
 
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+    // OrbitControls
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.05;
+    this.controls.minDistance = 2;
+    this.controls.maxDistance = 8;
+    this.controls.target.set(0, 0.8, 0);  // pivot at torso height
+    this.controls.update();
+
+    this.scene.add(new THREE.AmbientLight(0x404060, 0.8));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
     sun.position.set(5, 10, 5);
+    sun.castShadow = true;
     this.scene.add(sun);
 
-    this.buildBody();
+    this.buildModel();
   }
 
-  private mat(c: number): THREE.MeshPhongMaterial {
-    return new THREE.MeshPhongMaterial({ color: c, shininess: 40 });
-  }
+  private buildModel() {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x9aa5b4 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xff3b30 });
 
-  private buildBody(): void {
-    this.torso = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3, 1), this.mat(0x3a3a5c));
-    this.torso.position.set(0, 1.5, 0); this.scene.add(this.torso);
+    const addShadow = (obj: THREE.Object3D) => {
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+    };
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4), this.mat(0x5a5a8a));
-    neck.position.set(0, 3.2, 0); this.scene.add(neck);
+    // HEAD
+    this.head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), mat);
+    this.head.position.set(0, 1.75, 0);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45), this.mat(0x7a7aaa));
-    head.position.set(0, 3.8, 0); this.scene.add(head);
+    // NECK
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.1), mat);
+    neck.position.set(0, 1.6, 0);
 
-    const grid = new THREE.GridHelper(10, 10, 0x333333, 0x222222);
-    grid.position.y = -0.01; this.scene.add(grid);
+    // TORSO
+    this.torso = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.18), mat);
+    this.torso.position.set(0, 1.2, 0);
 
-    this.buildRightArm();
-    this.buildLeftArm();
-  }
+    // HIPS
+    this.hips = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.15, 0.16), mat);
+    this.hips.position.set(0, 0.92, 0);
 
-  private buildRightArm(): void {
-    this.shoulderPivot = new THREE.Object3D();
-    this.shoulderPivot.position.set(1.5, 2.8, 0);
-    this.scene.add(this.shoulderPivot);
+    // ── RIGHT ARM ──
+    this.shoulderR = new THREE.Object3D();
+    this.shoulderR.position.set(0.28, 1.38, 0);
 
-    const sb = new THREE.Mesh(new THREE.SphereGeometry(0.22), this.mat(0x00bcd4));
-    this.shoulderPivot.add(sb);
-    const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.4), this.mat(0x0097a7));
-    ua.position.set(0, -0.7, 0); this.shoulderPivot.add(ua);
+    const upperArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.28), mat);
+    upperArmR.position.y = -0.14;
+    this.shoulderR.add(upperArmR);
 
-    this.elbowPivot = new THREE.Object3D();
-    this.elbowPivot.position.set(0, -1.4, 0);
-    this.shoulderPivot.add(this.elbowPivot);
+    this.elbowR = new THREE.Object3D();
+    this.elbowR.position.y = -0.28;
+    this.shoulderR.add(this.elbowR);
 
-    const eb = new THREE.Mesh(new THREE.SphereGeometry(0.18), this.mat(0xff7043));
-    this.elbowPivot.add(eb);
-    const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.2), this.mat(0xf4511e));
-    fa.position.set(0, -0.6, 0); this.elbowPivot.add(fa);
-    const wr = new THREE.Mesh(new THREE.SphereGeometry(0.13), this.mat(0xff8a65));
-    wr.position.set(0, -1.2, 0); this.elbowPivot.add(wr);
-  }
+    const forearmR = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.032, 0.26), mat);
+    forearmR.position.y = -0.13;
+    this.elbowR.add(forearmR);
 
-  private buildLeftArm(): void {
-    this.leftShoulderPivot = new THREE.Object3D();
-    this.leftShoulderPivot.position.set(-1.5, 2.8, 0);
-    this.scene.add(this.leftShoulderPivot);
+    // Wrist marker (red)
+    this.wristMarkerR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), red);
+    this.wristMarkerR.position.y = -0.28;
+    this.elbowR.add(this.wristMarkerR);
 
-    const sb = new THREE.Mesh(new THREE.SphereGeometry(0.22), this.mat(0x1976d2));
-    this.leftShoulderPivot.add(sb);
-    const ua = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.4), this.mat(0x42a5f5));
-    ua.position.set(0, -0.7, 0); this.leftShoulderPivot.add(ua);
+    // ── LEFT ARM ── (mirror)
+    this.shoulderL = new THREE.Object3D();
+    this.shoulderL.position.set(-0.28, 1.38, 0);
 
-    this.leftElbowPivot = new THREE.Object3D();
-    this.leftElbowPivot.position.set(0, -1.4, 0);
-    this.leftShoulderPivot.add(this.leftElbowPivot);
+    const upperArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.28), mat);
+    upperArmL.position.y = -0.14;
+    this.shoulderL.add(upperArmL);
 
-    const eb = new THREE.Mesh(new THREE.SphereGeometry(0.18), this.mat(0x29b6f6));
-    this.leftElbowPivot.add(eb);
-    const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.2), this.mat(0x42a5f5));
-    fa.position.set(0, -0.6, 0); this.leftElbowPivot.add(fa);
-    const wr = new THREE.Mesh(new THREE.SphereGeometry(0.13), this.mat(0x64b5f6));
-    wr.position.set(0, -1.2, 0); this.leftElbowPivot.add(wr);
+    this.elbowL = new THREE.Object3D();
+    this.elbowL.position.y = -0.28;
+    this.shoulderL.add(this.elbowL);
+
+    const forearmL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.032, 0.26), mat);
+    forearmL.position.y = -0.13;
+    this.elbowL.add(forearmL);
+
+    this.wristMarkerL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), red);
+    this.wristMarkerL.position.y = -0.28;
+    this.elbowL.add(this.wristMarkerL);
+
+    // ── RIGHT LEG ──
+    this.hipR = new THREE.Object3D();
+    this.hipR.position.set(0.1, 0.85, 0);
+
+    const thighR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.35), mat);
+    thighR.position.y = -0.175;
+    this.hipR.add(thighR);
+
+    this.kneeR = new THREE.Object3D();
+    this.kneeR.position.y = -0.35;
+    this.hipR.add(this.kneeR);
+
+    const shinR = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.33), mat);
+    shinR.position.y = -0.165;
+    this.kneeR.add(shinR);
+
+    const footR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.18), mat);
+    footR.position.set(0.02, -0.36, 0.04);
+    this.kneeR.add(footR);
+
+    // ── LEFT LEG ── (mirror)
+    this.hipL = new THREE.Object3D();
+    this.hipL.position.set(-0.1, 0.85, 0);
+
+    const thighL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.35), mat);
+    thighL.position.y = -0.175;
+    this.hipL.add(thighL);
+
+    this.kneeL = new THREE.Object3D();
+    this.kneeL.position.y = -0.35;
+    this.hipL.add(this.kneeL);
+
+    const shinL = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.33), mat);
+    shinL.position.y = -0.165;
+    this.kneeL.add(shinL);
+
+    const footL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.18), mat);
+    footL.position.set(-0.02, -0.36, 0.04);
+    this.kneeL.add(footL);
+
+    // ── FLOOR with grid ──
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 6),
+      new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 1 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+
+    const grid = new THREE.GridHelper(6, 20, 0x2a3a50, 0x2a3a50);
+    this.scene.add(grid);
+
+    // Add all to scene
+    this.scene.add(
+      this.head, neck, this.torso, this.hips,
+      this.shoulderR, this.shoulderL,
+      this.hipR, this.hipL
+    );
+    
+    addShadow(this.head);
+    addShadow(neck);
+    addShadow(this.torso);
+    addShadow(this.hips);
+    addShadow(this.shoulderR);
+    addShadow(this.shoulderL);
+    addShadow(this.hipR);
+    addShadow(this.hipL);
   }
 
   // ── Render loop ────────────────────────────────────────────
@@ -161,27 +260,29 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
     const animate = () => {
       this.frameId = requestAnimationFrame(animate);
 
+      if (this.controls) this.controls.update();
+
       // Left arm
-      if (this.leftShoulderPivot && this.leftElbowPivot) {
+      if (this.shoulderL && this.elbowL) {
         const qUp = toQ(this.synrgy.getCalibrated(this.ble.arm.wrist,   this.synrgy.calibOffsetArm));
         const qEl = toQ(this.synrgy.getCalibrated(this.ble.arm.forearm, this.synrgy.calibOffsetArm));
-        this.leftShoulderPivot.quaternion.slerp(qUp, 0.2);
-        this.leftElbowPivot.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
+        this.shoulderL.quaternion.slerp(qUp, 0.2);
+        this.elbowL.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
       }
       // Right arm
-      if (this.shoulderPivot && this.elbowPivot) {
+      if (this.shoulderR && this.elbowR) {
         const qUp = toQ(this.synrgy.getCalibrated(this.ble.armBack.wrist,   this.synrgy.calibOffsetBack));
         const qEl = toQ(this.synrgy.getCalibrated(this.ble.armBack.forearm, this.synrgy.calibOffsetBack));
-        this.shoulderPivot.quaternion.slerp(qUp, 0.2);
-        this.elbowPivot.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
+        this.shoulderR.quaternion.slerp(qUp, 0.2);
+        this.elbowR.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
       }
 
       // Spine/Torso rotation
-      if (this.torso) {
+      if (this.torso && this.synrgy.backTilt) {
         const pitchRad = THREE.MathUtils.degToRad(this.synrgy.backTilt.pitch);
         const rollRad  = THREE.MathUtils.degToRad(this.synrgy.backTilt.roll);
         
-        // Smooth transition could be added here, but direct setting as requested:
+        // The previous code applied rotation directly to torso, we do the same
         this.torso.rotation.x = pitchRad;
         this.torso.rotation.z = rollRad;
       }

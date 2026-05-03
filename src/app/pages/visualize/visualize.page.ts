@@ -3,12 +3,13 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
-  IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton
+  IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton, IonIcon
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { arrowBack } from 'ionicons/icons';
+import { arrowBack, checkmarkCircle, warning } from 'ionicons/icons';
 import { interval, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import { FormsModule } from '@angular/forms';
 import { SynrgyService } from '../../services/synrgy.service';
 import { BleService } from '../../services/ble.service';
 import { RawImuData, ZERO_SENSOR } from '../../models/synrgy-packet';
@@ -19,9 +20,9 @@ import { ArmViewerComponent } from '../../components/arm-viewer/arm-viewer.compo
   selector: 'app-visualize',
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, FormsModule,
     IonContent, IonHeader, IonTitle, IonToolbar,
-    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton,
+    IonBackButton, IonButtons, IonBadge, IonCard, IonCardContent, IonButton, IonIcon,
     HeartRateMonitorComponent, ArmViewerComponent,
   ],
   templateUrl: './visualize.page.html',
@@ -41,13 +42,27 @@ export class VisualizePage implements OnInit, OnDestroy {
   poseACaptured = false;
   poseBCaptured = false;
 
+  readonly EXERCISES: Record<string, { label: string; reps: number; jointAngle: string }> = {
+    bicep_curl:        { label: 'Вправи з гантелями', reps: 10, jointAngle: 'elbow' },
+    shoulder_press:    { label: 'Жим плечей',         reps: 10, jointAngle: 'shoulder' },
+    lateral_raise:     { label: 'Підняття в сторони', reps: 12, jointAngle: 'shoulder' },
+    front_raise:       { label: 'Підняття вперед',    reps: 12, jointAngle: 'shoulder' },
+    tricep_extension:  { label: 'Трицепс',            reps: 10, jointAngle: 'elbow' },
+    overhead_press:    { label: 'Жим вгору',          reps: 10, jointAngle: 'shoulder' },
+  };
+
+  selectedExercise = 'bicep_curl';
+  targetReps = 10;
+  repCount = 0;
+  currentAngle = 0;
+
   private destroy$ = new Subject<void>();
 
   constructor(
     public synrgy: SynrgyService,
     private ble: BleService,
   ) {
-    addIcons({ arrowBack });
+    addIcons({ arrowBack, checkmarkCircle, warning });
   }
 
   ngOnInit(): void {
@@ -56,6 +71,7 @@ export class VisualizePage implements OnInit, OnDestroy {
       .subscribe(() => {
         this.leftElbow  = Math.round(this.ble.arm.elbowAngle);
         this.rightElbow = Math.round(this.ble.armBack.elbowAngle);
+        this.currentAngle = this.rightElbow;
         this.wristL     = { ...this.ble.arm.wrist };
         this.wristR     = { ...this.ble.armBack.wrist };
         this.forearmL   = { ...this.ble.arm.forearm };
@@ -98,5 +114,14 @@ export class VisualizePage implements OnInit, OnDestroy {
     this.synrgy.resetCalibration();
     this.poseACaptured = false;
     this.poseBCaptured = false;
+  }
+
+  onExerciseChange() {
+    this.targetReps = this.EXERCISES[this.selectedExercise].reps;
+    this.repCount = 0;
+  }
+
+  startExercise() {
+    this.repCount = 0;
   }
 }

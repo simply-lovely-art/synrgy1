@@ -8,19 +8,17 @@
   --overflow: hidden;
 }
 
-.visualize-wrapper {
+.page-wrapper {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  overflow: hidden;
 }
 
-.canvas-area {
-  flex: 0 0 45vh;
+.canvas-container {
+  flex: 1;
+  min-height: 240px;
   position: relative;
   overflow: hidden;
-  min-height: 35vh;
-  max-height: 50vh;
   touch-action: none;
 }
 
@@ -104,24 +102,115 @@
   .seg { color: #aaa; min-width: 56px; }
 }
 
-// ── Кути ліктів у кутах екрана ────────────────────────────────
-.angle-value {
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+.left-panel {
+  position: relative;
+  width: 100%;
+  border-radius: 0;
+  padding: 16px;
+  background: rgba(15, 22, 36, 0.97);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  .panel-title {
+    color: #4fc3f7;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0;
+  }
+
+  .exercise-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    .exercise-select {
+      flex: 1;
+      background: #1a2a40;
+      color: #e0e8f0;
+      border: 1px solid #2a3a50;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      &:focus { outline: none; border-color: #4fc3f7; }
+    }
+    
+    .start-btn {
+      flex: 0 0 auto;
+      margin: 0;
+      --background: #1565c0;
+      --border-radius: 8px;
+      font-weight: 700;
+    }
+  }
+
+  .calib-status {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    background: rgba(244,67,54,0.15);
+    color: #f44336;
+    display: flex; align-items: center; gap: 6px;
+    &.calibrated { background: rgba(76,175,80,0.15); color: #4caf50; }
+  }
 }
 
-.angle-label {
-  font-size: 11px;
-  color: rgba(255,255,255,0.5);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-top: 2px;
+.stats-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  background: rgba(15, 22, 36, 0.95);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 10px 0;
+  width: 100%;
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .stat-val {
+    color: #4fc3f7;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1;
+
+    .stat-of {
+      color: #8899aa;
+      font-size: 1rem;
+      font-weight: 400;
+    }
+  }
+
+  .stat-lbl {
+    color: #8899aa;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-divider {
+    width: 1px;
+    height: 32px;
+    background: rgba(255,255,255,0.1);
+  }
 }
 
-.left-color  { color: #42a5f5; }
-.right-color { color: #ef6c00; }
+.canvas-hint {
+  position: absolute;
+  bottom: 16px; left: 50%;
+  transform: translateX(-50%);
+  color: #4a5a70;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
 
 // ── Бейдж "не підключені" ─────────────────────────────────────
 .status-overlay {
