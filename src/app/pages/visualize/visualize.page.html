@@ -117,6 +117,17 @@
           </ion-card-content>
         </ion-card>
 
+        <ion-card class="sensor-panel panel-spine">
+          <ion-card-content>
+            <div class="panel-title">Спина</div>
+            <div class="panel-subtitle">Датчик 3</div>
+            <div class="axis-row">
+              <span class="ax">НАХИЛ {{ synrgy.backTilt.pitch | number:'1.1-1' }}°</span>
+              <span class="az">КРЕН {{ synrgy.backTilt.roll | number:'1.1-1' }}°</span>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
       </div>
 
       <!-- Heart-rate monitor у самому низу — під координатами -->

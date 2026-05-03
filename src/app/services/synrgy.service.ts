@@ -24,6 +24,16 @@ export class SynrgyService {
     wrist:   { ax:0, ay:0, az:0, gx:0, gy:0, gz:0 },
   };
 
+  public back = {
+    ax: 0, ay: 0, az: 0,
+    gx: 0, gy: 0, gz: 0,
+  };
+
+  public backTilt = {
+    pitch: 0,  // нахил вперед/назад (°)
+    roll:  0,  // нахил вліво/вправо (°)
+  };
+
   // ── Calibration offsets ─────────────────────────────────────
   calibOffsetArm:  { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
   calibOffsetBack: { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
@@ -92,6 +102,41 @@ export class SynrgyService {
         
         const pkt: RawPacket = { ts, sh, el, ir };
         this.packet$.next(this.process(pkt));
+      } catch { /* malformed JSON — skip */ }
+
+      start = this.buffers[id].indexOf('{');
+    }
+  }
+
+  processChunkSpine(raw: string): void {
+    const id = 'spine';
+    if (!this.buffers[id]) this.buffers[id] = '';
+    this.buffers[id] += raw;
+
+    let start = this.buffers[id].indexOf('{');
+    while (start !== -1) {
+      let depth = 0;
+      let end = -1;
+      for (let i = start; i < this.buffers[id].length; i++) {
+        if      (this.buffers[id][i] === '{') depth++;
+        else if (this.buffers[id][i] === '}') { depth--; if (depth === 0) { end = i; break; } }
+      }
+      if (end === -1) break;                       // неповний JSON — чекаємо наступний chunk
+
+      const candidate = this.buffers[id].slice(start, end + 1);
+      this.buffers[id] = this.buffers[id].slice(end + 1);    // споживаємо оброблену частину
+
+      try {
+        const parsed = JSON.parse(candidate);
+        
+        if (parsed.b) {
+          const b = parsed.b;
+          this.back = { ax: b[0], ay: b[1], az: b[2], gx: b[3], gy: b[4], gz: b[5] };
+          
+          this.backTilt.pitch = Math.atan2(-this.back.ax, Math.sqrt(this.back.ay * this.back.ay + this.back.az * this.back.az)) * (180 / Math.PI);
+          this.backTilt.roll = Math.atan2(this.back.ay, this.back.az) * (180 / Math.PI);
+        }
+        
       } catch { /* malformed JSON — skip */ }
 
       start = this.buffers[id].indexOf('{');

@@ -10,6 +10,7 @@ import { ArmState, newArmState } from '../models/synrgy-packet';
 const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
 const CHAR_UUID_RIGHT = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
 const CHAR_UUID_LEFT  = 'beb5483e-36e1-4688-b7f5-ea07361b26b8';
+const CHAR_UUID_SPINE = 'beb5483e-36e1-4688-b7f5-ea07361b26c8';
 
 export type BleStatus = 'disconnected' | 'scanning' | 'connecting' | 'connected' | 'error';
 
@@ -30,6 +31,14 @@ export class BleService {
 
   private deviceIdBack: string | null = null;
 
+  // ── Device 3 (spine) — незалежний стан ──────────────────────
+  readonly statusSpine$     = new BehaviorSubject<BleStatus>('disconnected');
+  readonly deviceNameSpine$ = new BehaviorSubject<string>('');
+  readonly rawSpine$        = new BehaviorSubject<string | null>(null);
+  public connectedSpine$    = new BehaviorSubject<boolean>(false);
+
+  private deviceIdSpine: string | null = null;
+
   // ── ArmState — стан сенсорів на кожен пристрій ──────────────
   arm:     ArmState = newArmState();   // пристрій 1 (рука)
   armBack: ArmState = newArmState();   // пристрій 2 (спина)
@@ -37,9 +46,11 @@ export class BleService {
   // ── Прості boolean-прапорці підключення ──────────────────────
   isConnected     = false;
   isConnectedBack = false;
+  isConnectedSpine = false;
 
   get connectedDeviceId(): string | null { return this.deviceId; }
   get connectedDeviceIdBack(): string | null { return this.deviceIdBack; }
+  get connectedDeviceIdSpine(): string | null { return this.deviceIdSpine; }
 
   constructor(private synrgy: SynrgyService) {}
 
@@ -110,6 +121,17 @@ export class BleService {
         console.warn('[BLE] Disconnect error:', e);
       }
       this.onDisconnectBack();
+      return;
+    }
+
+    if (deviceId === this.deviceIdSpine) {
+      try {
+        await BleClient.stopNotifications(deviceId, SERVICE_UUID, CHAR_UUID_SPINE);
+        await BleClient.disconnect(deviceId);
+      } catch (e) {
+        console.warn('[BLE] Disconnect error:', e);
+      }
+      this.onDisconnectSpine();
       return;
     }
 
@@ -189,6 +211,57 @@ export class BleService {
     this.deviceNameBack$.next('');
     this.rawBack$.next(null);
     this.statusBack$.next('disconnected');
+  }
+
+  // ── Device 3 (spine): connect / disconnect ───────────────────
+  async connectSpine(): Promise<void> {
+    try {
+      this.statusSpine$.next('scanning');
+
+      const device = await BleClient.requestDevice({
+        services: [SERVICE_UUID],
+        optionalServices: [SERVICE_UUID],
+      });
+      console.log('[BLE] requestDevice (spine) result:', device);
+
+      this.statusSpine$.next('connecting');
+      this.deviceIdSpine = device.deviceId;
+      const deviceName = device.name ?? device.deviceId;
+      this.deviceNameSpine$.next(deviceName);
+      console.log('[BLE] connecting spine to:', this.deviceIdSpine, 'name:', deviceName);
+
+      await BleClient.connect(this.deviceIdSpine, () => this.onDisconnectSpine());
+
+      const notifyCallbackSpine = (value: DataView) => {
+        const raw = this.decoder.decode(value);
+        if (Math.random() < 0.05) console.log('[BLE] (spine) first packet raw:', raw.substring(0, 80));
+        this.synrgy.processChunkSpine(raw);
+        this.rawSpine$.next(raw);
+      };
+
+      try {
+        await BleClient.startNotifications(this.deviceIdSpine, SERVICE_UUID, CHAR_UUID_SPINE, notifyCallbackSpine);
+      } catch (e) {
+        console.warn(`[BLE] spine UUID failed`, e);
+        throw e;
+      }
+
+      this.isConnectedSpine = true;
+      this.connectedSpine$.next(true);
+      this.statusSpine$.next('connected');
+    } catch (err) {
+      console.error('[spine] BLE connect error:', err);
+      this.statusSpine$.next('error');
+    }
+  }
+
+  private onDisconnectSpine(): void {
+    this.isConnectedSpine = false;
+    this.deviceIdSpine = null;
+    this.connectedSpine$.next(false);
+    this.deviceNameSpine$.next('');
+    this.rawSpine$.next(null);
+    this.statusSpine$.next('disconnected');
   }
 
   private async startNotificationsWithFallback(

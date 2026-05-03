@@ -105,6 +105,46 @@
     </div>
   </div>
 
+  <!-- ── Пристрій 3: СПИНА ────────────────────────────── -->
+  <div class="device-block spine">
+    <div class="device-header">
+      <ion-icon
+        [name]="isConnectedSpine ? 'bluetooth' : 'bluetooth-outline'"
+        [class.connected]="isConnectedSpine"
+        class="bt-icon spine-color">
+      </ion-icon>
+      <div class="device-info">
+        <span class="device-label">СПИНА</span>
+        <span class="device-name">{{ isConnectedSpine ? deviceNameSpine : 'Не підключено' }}</span>
+      </div>
+      <ion-badge [color]="isConnectedSpine ? 'success' : (statusSpine === 'error' ? 'danger' : 'medium')">
+        {{ statusSpine | uppercase }}
+      </ion-badge>
+    </div>
+
+    <div class="device-btns">
+      <ion-button
+        expand="block"
+        color="secondary"
+        [disabled]="isConnectedSpine || isScanningSpine"
+        (click)="onConnectSpine()">
+        <ion-spinner *ngIf="isScanningSpine" name="dots" slot="start"></ion-spinner>
+        <ion-icon *ngIf="!isScanningSpine" name="body-outline" slot="start"></ion-icon>
+        {{ isConnectedSpine ? deviceNameSpine : (isScanningSpine ? 'Підключення...' : 'СПИНА') }}
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        color="danger"
+        fill="outline"
+        [disabled]="!isConnectedSpine"
+        (click)="onDisconnectSpine()">
+        <ion-icon name="close" slot="start"></ion-icon>
+        Відключити
+      </ion-button>
+    </div>
+  </div>
+
   <!-- ── Навігація ─────────────────────────────────────────── -->
   <div class="btn-group">
     <ion-button

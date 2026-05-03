@@ -39,6 +39,7 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
   private elbowPivot!:        THREE.Object3D;
   private leftShoulderPivot!: THREE.Object3D;
   private leftElbowPivot!:    THREE.Object3D;
+  private torso!:             THREE.Mesh;
 
   constructor(
     private synrgy: SynrgyService,
@@ -92,8 +93,8 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
   }
 
   private buildBody(): void {
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3, 1), this.mat(0x3a3a5c));
-    torso.position.set(0, 1.5, 0); this.scene.add(torso);
+    this.torso = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3, 1), this.mat(0x3a3a5c));
+    this.torso.position.set(0, 1.5, 0); this.scene.add(this.torso);
 
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4), this.mat(0x5a5a8a));
     neck.position.set(0, 3.2, 0); this.scene.add(neck);
@@ -173,6 +174,16 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
         const qEl = toQ(this.synrgy.getCalibrated(this.ble.armBack.forearm, this.synrgy.calibOffsetBack));
         this.shoulderPivot.quaternion.slerp(qUp, 0.2);
         this.elbowPivot.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
+      }
+
+      // Spine/Torso rotation
+      if (this.torso) {
+        const pitchRad = THREE.MathUtils.degToRad(this.synrgy.backTilt.pitch);
+        const rollRad  = THREE.MathUtils.degToRad(this.synrgy.backTilt.roll);
+        
+        // Smooth transition could be added here, but direct setting as requested:
+        this.torso.rotation.x = pitchRad;
+        this.torso.rotation.z = rollRad;
       }
 
       this.renderer.render(this.scene, this.camera);

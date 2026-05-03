@@ -17,6 +17,7 @@ import {
   fitnessOutline,
   timeOutline,
   settingsOutline,
+  bodyOutline,
 } from 'ionicons/icons';
 import { BleService, BleStatus } from '../../services/ble.service';
 import { ProfileService } from '../../services/profile.service';
@@ -59,6 +60,7 @@ export class ConnectPage {
       fitnessOutline,
       timeOutline,
       settingsOutline,
+      bodyOutline,
     });
   }
 
@@ -94,6 +96,17 @@ export class ConnectPage {
   async onConnectBack(): Promise<void>    { await this.ble.connectBack(); }
   async onDisconnectBack(): Promise<void> {
     await this.ble.disconnect(this.ble.connectedDeviceIdBack ?? undefined);
+  }
+
+  // ── Пристрій 3 (спина) ──────────────────────────────────────
+  get statusSpine(): BleStatus  { return this.ble.statusSpine$.value; }
+  get deviceNameSpine(): string { return this.ble.deviceNameSpine$.value; }
+  get isConnectedSpine(): boolean { return this.statusSpine === 'connected'; }
+  get isScanningSpine(): boolean  { return this.statusSpine === 'scanning' || this.statusSpine === 'connecting'; }
+
+  async onConnectSpine(): Promise<void>    { await this.ble.connectSpine(); }
+  async onDisconnectSpine(): Promise<void> {
+    await this.ble.disconnect(this.ble.connectedDeviceIdSpine ?? undefined);
   }
 
   goToVisualize(): void  { this.router.navigate(['/visualize']); }
