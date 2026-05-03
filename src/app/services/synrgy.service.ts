@@ -34,6 +34,9 @@ export class SynrgyService {
     roll:  0,  // нахил вліво/вправо (°)
   };
 
+  public elbowAngleR = 180;
+  public elbowAngleL = 180;
+
   // ── Calibration offsets ─────────────────────────────────────
   calibOffsetArm:  { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
   calibOffsetBack: { x:number; y:number; z:number; w:number } = { x:0, y:0, z:0, w:1 };
@@ -90,6 +93,20 @@ export class SynrgyService {
           this.armLeft.wrist   = { ax: sl[0], ay: sl[1], az: sl[2], gx: sl[3], gy: sl[4], gz: sl[5] };
         }
 
+        const upperArmR = (this.arm as unknown as { upperArm?: { ax: number; ay: number; az: number } }).upperArm;
+        this.elbowAngleR = upperArmR
+          ? this.computeElbowAngle(upperArmR, this.arm.forearm)
+          : Math.round(
+              Math.acos(Math.max(-1, Math.min(1, -this.arm.forearm.az))) * (180 / Math.PI)
+            );
+
+        const upperArmL = (this.armLeft as unknown as { upperArm?: { ax: number; ay: number; az: number } }).upperArm;
+        this.elbowAngleL = upperArmL
+          ? this.computeElbowAngle(upperArmL, this.armLeft.forearm)
+          : Math.round(
+              Math.acos(Math.max(-1, Math.min(1, -this.armLeft.forearm.az))) * (180 / Math.PI)
+            );
+
         const ts = parsed.ts ?? parsed.t  ?? Date.now();
         const sh = this.toImu(parsed.sh ?? parsed.s ?? parsed.sl);
         const el = this.toImu(parsed.el ?? parsed.e ?? parsed.el);
@@ -106,6 +123,23 @@ export class SynrgyService {
 
       start = this.buffers[id].indexOf('{');
     }
+  }
+
+  computeElbowAngle(
+    upperArm: { ax: number; ay: number; az: number },
+    forearm:  { ax: number; ay: number; az: number }
+  ): number {
+    const dot = upperArm.ax * forearm.ax +
+                upperArm.ay * forearm.ay +
+                upperArm.az * forearm.az;
+
+    const magU = Math.sqrt(upperArm.ax**2 + upperArm.ay**2 + upperArm.az**2);
+    const magF = Math.sqrt(forearm.ax**2  + forearm.ay**2  + forearm.az**2);
+
+    if (magU < 0.1 || magF < 0.1) return 180;
+
+    const cosA = Math.max(-1, Math.min(1, dot / (magU * magF)));
+    return Math.round(Math.acos(cosA) * (180 / Math.PI));
   }
 
   processChunkSpine(raw: string): void {

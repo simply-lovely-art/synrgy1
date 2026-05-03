@@ -23,8 +23,10 @@
           <option value="tricep_extension">Розгинання трицепса</option>
           <option value="overhead_press">Жим вгору</option>
         </select>
-        <ion-button class="start-btn" (click)="startExercise()">
-          Старт ({{ targetReps }})
+        <ion-button class="start-btn"
+                    (click)="isExerciseActive ? stopExercise() : startExercise()"
+                    [color]="isExerciseActive ? 'danger' : 'primary'">
+          {{ isExerciseActive ? 'Стоп' : 'Старт (' + targetReps + ')' }}
         </ion-button>
       </div>
 
@@ -70,15 +72,22 @@
     <!-- Stats bar — between canvas and sensor tiles -->
     <div class="stats-bar">
 
-      <div class="stat-item">
-        <span class="stat-val">{{ repCount }} <span class="stat-of">/ {{ targetReps }}</span></span>
+      <div class="stat-item" [class.flash]="repFlash">
+        <span class="stat-val">
+          {{ repCount }}
+          <span class="stat-of">/ {{ targetReps }}</span>
+        </span>
         <span class="stat-lbl">Повторень</span>
       </div>
 
       <div class="stat-divider"></div>
 
       <div class="stat-item">
-        <span class="stat-val">{{ currentAngle | number:'1.0-0' }}°</span>
+        <span class="stat-val angle-val"
+              [class.angle-low]="currentAngle < 80"
+              [class.angle-high]="currentAngle > 140">
+          {{ currentAngle | number:'1.0-0' }}°
+        </span>
         <span class="stat-lbl">Кут ліктя</span>
       </div>
 
