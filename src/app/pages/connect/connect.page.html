@@ -3,7 +3,7 @@
   <ion-toolbar color="dark">
     <ion-title>SYNRGY — Connect</ion-title>
     <ion-buttons slot="end">
-      <ion-button routerLink="/settings" fill="clear" aria-label="Налаштування">
+      <ion-button routerLink="/settings" fill="clear" aria-label="Settings">
         <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -14,18 +14,18 @@
 
   <ion-card *ngIf="profile.isComplete && profile.current as p">
     <ion-card-content>
-      <p class="greet">Привіт, {{ p.name }}! 👋</p>
-      <p class="greet-sub">{{ fitnessLabel(p.fitnessLevel) }} · {{ p.age }} р.</p>
+      <p class="greet">Hi, {{ p.name }}! 👋</p>
+      <p class="greet-sub">{{ fitnessLabel(p.fitnessLevel) }} · {{ p.age }} y/o</p>
     </ion-card-content>
   </ion-card>
 
   <ion-card>
     <ion-card-content>
-      <p>Увімкни ESP32 пристрої та підключи по черзі.</p>
+      <p>Turn on your ESP32 devices and connect them one by one.</p>
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Пристрій 1: ЛІВА РУКА ────────────────────────────── -->
+  <!-- ── Device 1: LEFT ARM ────────────────────────────── -->
   <div class="device-block left">
     <div class="device-header">
       <ion-icon
@@ -34,8 +34,8 @@
         class="bt-icon left-color">
       </ion-icon>
       <div class="device-info">
-        <span class="device-label">ЛІВА РУКА</span>
-        <span class="device-name">{{ isConnected ? deviceName : 'Не підключено' }}</span>
+        <span class="device-label">LEFT ARM</span>
+        <span class="device-name">{{ isConnected ? deviceName : 'Not connected' }}</span>
       </div>
       <ion-badge [color]="isConnected ? 'success' : (status === 'error' ? 'danger' : 'medium')">
         {{ status | uppercase }}
@@ -50,7 +50,7 @@
         (click)="onConnect()">
         <ion-spinner *ngIf="isScanning" name="dots" slot="start"></ion-spinner>
         <ion-icon *ngIf="!isScanning" name="hand-left-outline" slot="start"></ion-icon>
-        {{ isConnected ? deviceName : (isScanning ? 'Підключення...' : 'ЛІВА РУКА') }}
+        {{ isConnected ? deviceName : (isScanning ? 'Connecting...' : 'LEFT ARM') }}
       </ion-button>
 
       <ion-button
@@ -60,12 +60,12 @@
         [disabled]="!isConnected"
         (click)="onDisconnect()">
         <ion-icon name="close" slot="start"></ion-icon>
-        Відключити
+        Disconnect
       </ion-button>
     </div>
   </div>
 
-  <!-- ── Пристрій 2: ПРАВА РУКА ────────────────────────────── -->
+  <!-- ── Device 2: RIGHT ARM ────────────────────────────── -->
   <div class="device-block right">
     <div class="device-header">
       <ion-icon
@@ -74,8 +74,8 @@
         class="bt-icon right-color">
       </ion-icon>
       <div class="device-info">
-        <span class="device-label">ПРАВА РУКА</span>
-        <span class="device-name">{{ isConnectedBack ? deviceNameBack : 'Не підключено' }}</span>
+        <span class="device-label">RIGHT ARM</span>
+        <span class="device-name">{{ isConnectedBack ? deviceNameBack : 'Not connected' }}</span>
       </div>
       <ion-badge [color]="isConnectedBack ? 'success' : (statusBack === 'error' ? 'danger' : 'medium')">
         {{ statusBack | uppercase }}
@@ -90,7 +90,7 @@
         (click)="onConnectBack()">
         <ion-spinner *ngIf="isScanningBack" name="dots" slot="start"></ion-spinner>
         <ion-icon *ngIf="!isScanningBack" name="hand-right-outline" slot="start"></ion-icon>
-        {{ isConnectedBack ? deviceNameBack : (isScanningBack ? 'Підключення...' : 'ПРАВА РУКА') }}
+        {{ isConnectedBack ? deviceNameBack : (isScanningBack ? 'Connecting...' : 'RIGHT ARM') }}
       </ion-button>
 
       <ion-button
@@ -100,12 +100,12 @@
         [disabled]="!isConnectedBack"
         (click)="onDisconnectBack()">
         <ion-icon name="close" slot="start"></ion-icon>
-        Відключити
+        Disconnect
       </ion-button>
     </div>
   </div>
 
-  <!-- ── Пристрій 3: СПИНА ────────────────────────────── -->
+  <!-- ── Device 3: BACK ────────────────────────────── -->
   <div class="device-block spine">
     <div class="device-header">
       <ion-icon
@@ -114,8 +114,8 @@
         class="bt-icon spine-color">
       </ion-icon>
       <div class="device-info">
-        <span class="device-label">СПИНА</span>
-        <span class="device-name">{{ isConnectedSpine ? deviceNameSpine : 'Не підключено' }}</span>
+        <span class="device-label">BACK</span>
+        <span class="device-name">{{ isConnectedSpine ? deviceNameSpine : 'Not connected' }}</span>
       </div>
       <ion-badge [color]="isConnectedSpine ? 'success' : (statusSpine === 'error' ? 'danger' : 'medium')">
         {{ statusSpine | uppercase }}
@@ -130,7 +130,7 @@
         (click)="onConnectSpine()">
         <ion-spinner *ngIf="isScanningSpine" name="dots" slot="start"></ion-spinner>
         <ion-icon *ngIf="!isScanningSpine" name="body-outline" slot="start"></ion-icon>
-        {{ isConnectedSpine ? deviceNameSpine : (isScanningSpine ? 'Підключення...' : 'СПИНА') }}
+        {{ isConnectedSpine ? deviceNameSpine : (isScanningSpine ? 'Connecting...' : 'BACK') }}
       </ion-button>
 
       <ion-button
@@ -140,19 +140,19 @@
         [disabled]="!isConnectedSpine"
         (click)="onDisconnectSpine()">
         <ion-icon name="close" slot="start"></ion-icon>
-        Відключити
+        Disconnect
       </ion-button>
     </div>
   </div>
 
-  <!-- ── Навігація ─────────────────────────────────────────── -->
+  <!-- ── Navigation ─────────────────────────────────────────── -->
   <div class="btn-group">
     <ion-button
       expand="block"
       color="success"
       [disabled]="!isConnected"
       (click)="goToVisualize()">
-      Відкрити 3D вигляд →
+      Open 3D view →
     </ion-button>
     <ion-button
       expand="block"
@@ -160,7 +160,7 @@
       fill="outline"
       (click)="goToExercises()">
       <ion-icon name="fitness-outline" slot="start"></ion-icon>
-      Каталог вправ
+      Exercise catalog
     </ion-button>
     <ion-button
       expand="block"
@@ -168,7 +168,7 @@
       fill="outline"
       (click)="goToHistory()">
       <ion-icon name="time-outline" slot="start"></ion-icon>
-      Історія тренувань
+      Workout history
     </ion-button>
   </div>
 

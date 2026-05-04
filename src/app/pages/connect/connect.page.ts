@@ -67,16 +67,16 @@ export class ConnectPage {
   fitnessLabel(level: FitnessLevel): string {
     switch (level) {
       case 'intermediate':
-        return 'Середній';
+        return 'Intermediate';
       case 'advanced':
-        return 'Просунутий';
+        return 'Advanced';
       case 'beginner':
       default:
-        return 'Початківець';
+        return 'Beginner';
     }
   }
 
-  // ── Пристрій 1 (рука) ───────────────────────────────────────
+  // ── Device 1 (arm) ──────────────────────────────────────────
   get status(): BleStatus   { return this.ble.status$.value; }
   get deviceName(): string  { return this.ble.deviceName$.value; }
   get isConnected(): boolean  { return this.status === 'connected'; }
@@ -87,7 +87,7 @@ export class ConnectPage {
     await this.ble.disconnect(this.ble.connectedDeviceId ?? undefined);
   }
 
-  // ── Пристрій 2 (спина) ──────────────────────────────────────
+  // ── Device 2 (arm) ──────────────────────────────────────────
   get statusBack(): BleStatus  { return this.ble.statusBack$.value; }
   get deviceNameBack(): string { return this.ble.deviceNameBack$.value; }
   get isConnectedBack(): boolean { return this.statusBack === 'connected'; }
@@ -98,7 +98,7 @@ export class ConnectPage {
     await this.ble.disconnect(this.ble.connectedDeviceIdBack ?? undefined);
   }
 
-  // ── Пристрій 3 (спина) ──────────────────────────────────────
+  // ── Device 3 (back) ─────────────────────────────────────────
   get statusSpine(): BleStatus  { return this.ble.statusSpine$.value; }
   get deviceNameSpine(): string { return this.ble.deviceNameSpine$.value; }
   get isConnectedSpine(): boolean { return this.statusSpine === 'connected'; }
