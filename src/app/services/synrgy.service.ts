@@ -296,6 +296,10 @@ export class SynrgyService {
     return Math.min(180, Math.max(0, calibrated));
   }
 
+  async finishAndSaveCalibration(): Promise<void> {
+    this.applyCalibration();
+  }
+
   saveCalibPose(
     idx: number,
     data: {

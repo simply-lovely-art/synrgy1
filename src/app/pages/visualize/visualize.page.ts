@@ -75,61 +75,69 @@ export class VisualizePage implements OnInit, OnDestroy {
   readonly CALIB_POSES = [
     {
       id: 1,
-      name: 'N-pose',
-      instruction: 'Стань прямо. Руки вздовж тіла, долоні до стегон.',
+      name: 'N-pose — Нейтраль',
+      instruction: 'Стань прямо. Руки вздовж тіла, долоні до стегон. Нерухомо.',
       icon: 'person-outline',
       checkFn: (s: SynrgyService) =>
-        Math.abs(s.back.az + 1) < 0.15 &&
-        Math.abs(s.arm.forearm.az + 1) < 0.2
+        Math.abs(s.arm.forearm.az + 1) < 0.25 &&
+        Math.abs(s.armLeft.forearm.az + 1) < 0.25,
     },
     {
       id: 2,
-      name: 'T-pose',
-      instruction: 'Розведи руки горизонтально в сторони. Лікті прямі.',
+      name: 'T-pose — фронт',
+      instruction: 'Розведи обидві руки горизонтально в сторони. Лікті прямі, долоні вниз.',
       icon: 'body-outline',
-      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ax) > 0.8
+      checkFn: (s: SynrgyService) =>
+        s.arm.forearm.ax > 0.7 && s.armLeft.forearm.ax < -0.7,
     },
     {
       id: 3,
-      name: 'T-pose спиною',
+      name: 'T-pose — спиною',
       instruction: 'Та сама T-поза, але розвернись спиною до екрану.',
       icon: 'body-outline',
-      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ax) > 0.8
+      checkFn: (s: SynrgyService) =>
+        s.arm.forearm.ax > 0.7 && s.armLeft.forearm.ax < -0.7,
     },
     {
       id: 4,
       name: 'Руки вперед',
       instruction: 'Витягни обидві руки прямо вперед горизонтально.',
       icon: 'arrow-forward-outline',
-      checkFn: (s: SynrgyService) => s.arm.forearm.ay < -0.7
+      checkFn: (s: SynrgyService) =>
+        s.arm.forearm.ay < -0.7 && s.armLeft.forearm.ay < -0.7,
     },
     {
       id: 5,
       name: 'Руки вгору',
       instruction: 'Підніми обидві руки вертикально вгору. Лікті прямі.',
       icon: 'arrow-up-outline',
-      checkFn: (s: SynrgyService) => s.arm.forearm.az > 0.8
+      checkFn: (s: SynrgyService) =>
+        s.arm.forearm.az > 0.75 && s.armLeft.forearm.az > 0.75,
     },
     {
       id: 6,
       name: 'Лікті 90° вперед',
-      instruction: 'Плечі вздовж тіла, лікті зігнуті 90°, передпліччя вперед.',
+      instruction: 'Плечі вздовж тіла вниз. Лікті зігнуті 90°, передпліччя горизонтально вперед.',
       icon: 'fitness-outline',
-      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ay + 1) < 0.2
+      checkFn: (s: SynrgyService) =>
+        Math.abs(s.arm.forearm.ay + 1) < 0.25 &&
+        Math.abs(s.armLeft.forearm.ay + 1) < 0.25,
     },
     {
       id: 7,
       name: 'Лікті 90° в сторони',
-      instruction: 'Лікті зігнуті 90°, передпліччя горизонтально в сторони.',
+      instruction: 'Лікті зігнуті 90°, передпліччя горизонтально в сторони (як канделябр).',
       icon: 'fitness-outline',
-      checkFn: (s: SynrgyService) => Math.abs(s.arm.forearm.ax) > 0.7
+      checkFn: (s: SynrgyService) =>
+        s.arm.forearm.ax > 0.65 && s.armLeft.forearm.ax < -0.65,
     },
     {
       id: 8,
       name: 'Лікті 90° вниз',
       instruction: 'Лікті зігнуті 90°, передпліччя дивляться вниз (як при старті віджимання).',
       icon: 'fitness-outline',
-      checkFn: (s: SynrgyService) => s.arm.forearm.az < -0.7
+      checkFn: (s: SynrgyService) =>
+        s.arm.forearm.az < -0.7 && s.armLeft.forearm.az < -0.7,
     },
   ] as const;
 
@@ -327,6 +335,7 @@ export class VisualizePage implements OnInit, OnDestroy {
   private startPoseCheck() {
     this.poseOk = false;
     this.holdProgress = 0;
+    this.cancelHoldTimer();
     if (this.checkInterval) clearInterval(this.checkInterval);
 
     this.checkInterval = setInterval(() => {
@@ -370,21 +379,28 @@ export class VisualizePage implements OnInit, OnDestroy {
     });
   }
 
-  private nextPose() {
+  nextPose() {
     this.cancelHoldTimer();
     if (this.checkInterval) clearInterval(this.checkInterval);
     this.checkInterval = undefined;
 
     this.currentPoseIdx++;
     if (this.currentPoseIdx >= this.CALIB_POSES.length) {
-      this.finishCalibration();
+      void this.finishCalibration();
     } else {
-      setTimeout(() => this.startPoseCheck(), 500);
+      setTimeout(() => this.startPoseCheck(), 600);
     }
   }
 
-  private finishCalibration() {
+  private async finishCalibration() {
     this.isCalibrating = false;
-    this.synrgy.applyCalibration();
+    await this.synrgy.finishAndSaveCalibration();
+    const toast = await this.toastCtrl.create({
+      message: '✅ Калібровку завершено та збережено!',
+      duration: 3000,
+      color: 'success',
+      position: 'top',
+    });
+    await toast.present();
   }
 }

@@ -15,7 +15,7 @@
       <div class="calib-warning-card">
         <ion-icon name="warning-outline" class="warn-icon"></ion-icon>
         <h2>Необхідна калібровка</h2>
-        <p>Для точного відстеження рухів спочатку виконайте калібровку в 8 позах.</p>
+        <p>Для точного відстеження рухів спочатку виконайте калібровку в 8 позах (~30 секунд).</p>
         <ion-button expand="block" (click)="startCalibration()">
           Розпочати калібровку
         </ion-button>
@@ -82,6 +82,10 @@
           <div class="hold-timer" *ngIf="poseOk">
             <div class="hold-bar" [style.width.%]="holdProgress"></div>
           </div>
+
+          <button class="skip-pose-btn" (click)="nextPose()">
+            Пропустити цю позу →
+          </button>
 
         </div>
       </div>
