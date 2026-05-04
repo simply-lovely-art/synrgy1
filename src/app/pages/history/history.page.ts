@@ -164,7 +164,7 @@ export class HistoryPage implements OnInit, OnDestroy, AfterViewInit {
       ctx.fillStyle = '#555';
       ctx.font = '11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Виконай першу вправу щоб побачити прогрес', w / 2, h / 2);
+      ctx.fillText('Complete your first exercise to see progress', w / 2, h / 2);
       return;
     }
 
@@ -230,6 +230,6 @@ export class HistoryPage implements OnInit, OnDestroy, AfterViewInit {
   // ── Helpers for template ────────────────────────────────────
   formatTime(sec: number): string {
     const m = Math.floor(sec / 60);
-    return m > 0 ? `${m} хв` : `${sec} с`;
+    return m > 0 ? `${m} min` : `${sec} s`;
   }
 }

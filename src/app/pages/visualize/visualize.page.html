@@ -14,40 +14,40 @@
     <div class="calib-warning-overlay" *ngIf="showCalibWarning">
       <div class="calib-warning-card">
         <ion-icon name="warning-outline" class="warn-icon"></ion-icon>
-        <h2>Необхідна калібровка</h2>
-        <p>Для точного відстеження рухів спочатку виконайте калібровку в 8 позах (~30 секунд).</p>
+        <h2>Calibration required</h2>
+        <p>For accurate motion tracking, complete the 8-pose calibration first (~30 seconds).</p>
         <ion-button expand="block" (click)="startCalibration()">
-          Розпочати калібровку
+          Start calibration
         </ion-button>
         <ion-button fill="clear" (click)="skipCalibration()">
-          Пропустити (менша точність)
+          Skip (lower accuracy)
         </ion-button>
       </div>
     </div>
 
     <div class="left-panel">
-      <h2 class="panel-title">Розумний Трекер Рухів</h2>
+      <h2 class="panel-title">Smart Motion Tracker</h2>
 
       <div class="exercise-row">
         <select [(ngModel)]="selectedExercise" (change)="onExerciseChange()" class="exercise-select">
-          <option value="bicep_curl">Вправи з гантелями для згинання рук</option>
-          <option value="shoulder_press">Жим плечей</option>
-          <option value="lateral_raise">Підняття рук у сторони</option>
-          <option value="front_raise">Підняття рук вперед</option>
-          <option value="tricep_extension">Розгинання трицепса</option>
-          <option value="overhead_press">Жим вгору</option>
+          <option value="bicep_curl">Dumbbell bicep curl</option>
+          <option value="shoulder_press">Shoulder press</option>
+          <option value="lateral_raise">Lateral raise</option>
+          <option value="front_raise">Front raise</option>
+          <option value="tricep_extension">Tricep extension</option>
+          <option value="overhead_press">Overhead press</option>
         </select>
         <ion-button class="start-btn"
                     (click)="isExerciseActive ? stopExercise() : startExercise()"
                     [color]="isExerciseActive ? 'danger' : 'primary'">
-          {{ isExerciseActive ? 'Стоп' : 'Старт (' + targetReps + ')' }}
+          {{ isExerciseActive ? 'Stop' : 'Start (' + targetReps + ')' }}
         </ion-button>
       </div>
 
       <!-- Calibration status -->
       <div class="calib-status" [class.calibrated]="synrgy.isCalibrated" (click)="toggleCalibPanel()">
         <ion-icon [name]="synrgy.isCalibrated ? 'checkmark-circle' : 'warning'"></ion-icon>
-        {{ synrgy.isCalibrated ? 'Скалібровано ✓' : 'Потрібна калібровка' }}
+        {{ synrgy.isCalibrated ? 'Calibrated ✓' : 'Calibration needed' }}
       </div>
     </div>
 
@@ -76,7 +76,7 @@
 
           <div class="pose-status" [class.ok]="poseOk" [class.fail]="!poseOk">
             <ion-icon [name]="poseOk ? 'checkmark-circle' : 'close-circle'"></ion-icon>
-            {{ poseOk ? 'Позу прийнято! Утримуй...' : 'Прийми позу...' }}
+            {{ poseOk ? 'Pose accepted! Hold...' : 'Assume the pose...' }}
           </div>
 
           <div class="hold-timer" *ngIf="poseOk">
@@ -84,27 +84,27 @@
           </div>
 
           <button class="skip-pose-btn" (click)="nextPose()">
-            Пропустити цю позу →
+            Skip this pose →
           </button>
 
         </div>
       </div>
 
-      <!-- Бейдж "не підключені" (по центру canvas) -->
+      <!-- "Not connected" badge (center of canvas) -->
       <div *ngIf="!connected" class="status-overlay">
-        <ion-badge color="medium">ПРИСТРОЇ НЕ ПІДКЛЮЧЕНІ</ion-badge>
+        <ion-badge color="medium">DEVICES NOT CONNECTED</ion-badge>
       </div>
 
       <div class="viz-overlay">
         <div class="calib-float-panel" *ngIf="showCalibPanel">
           <button (click)="captureA()" [class.done]="poseACaptured">
-            📐 A — Пряма (180°)
+            📐 A — Straight (180°)
           </button>
           <button (click)="captureB()" [class.done]="poseBCaptured">
             📐 B — 90°
           </button>
           <button class="btn-reset" (click)="resetCalib()">
-            🔄 Скинути
+            🔄 Reset
           </button>
           <div class="calib-warning" *ngIf="synrgy.calibrationWarning">
             {{ synrgy.calibrationWarning }}
@@ -112,7 +112,7 @@
         </div>
       </div>
 
-      <p class="canvas-hint">Використовуйте мишу (або дотик) для обертання 3D камери</p>
+      <p class="canvas-hint">Use the mouse (or touch) to rotate the 3D camera</p>
 
     </div>
 
@@ -124,7 +124,7 @@
           {{ repCount }}
           <span class="stat-of">/ {{ targetReps }}</span>
         </span>
-        <span class="stat-lbl">Повторень</span>
+        <span class="stat-lbl">Reps</span>
       </div>
 
       <div class="stat-divider"></div>
@@ -135,14 +135,14 @@
               [class.angle-high]="currentAngle > 140">
           {{ currentAngle | number:'1.0-0' }}°
         </span>
-        <span class="stat-lbl">Кут ліктя</span>
+        <span class="stat-lbl">Elbow angle</span>
       </div>
 
       <div class="stat-divider"></div>
 
       <div class="stat-item">
         <span class="stat-val">{{ synrgy.backTilt.pitch | number:'1.0-0' }}°</span>
-        <span class="stat-lbl">Нахил спини</span>
+        <span class="stat-lbl">Back tilt</span>
       </div>
 
     </div>
@@ -152,7 +152,7 @@
 
       <div class="calib-row">
         <ion-button (click)="calibrate()" fill="outline" color="warning" size="small">
-          ⊕ Калібрувати позу
+          ⊕ Calibrate pose
         </ion-button>
       </div>
 
@@ -160,8 +160,8 @@
 
         <ion-card class="sensor-panel panel-left-forearm">
           <ion-card-content>
-            <div class="panel-title">Ліве передпліччя</div>
-            <div class="panel-subtitle">Датчик 2</div>
+            <div class="panel-title">Left forearm</div>
+            <div class="panel-subtitle">Sensor 2</div>
             <div class="axis-row">
               <span class="ax">X {{ synrgy.armLeft.forearm.ax | number:'1.2-2' }}</span>
               <span class="ay">Y {{ synrgy.armLeft.forearm.ay | number:'1.2-2' }}</span>
@@ -172,8 +172,8 @@
 
         <ion-card class="sensor-panel panel-left-wrist">
           <ion-card-content>
-            <div class="panel-title">Ліве зап'ястя</div>
-            <div class="panel-subtitle">Датчик 1</div>
+            <div class="panel-title">Left wrist</div>
+            <div class="panel-subtitle">Sensor 1</div>
             <div class="axis-row">
               <span class="ax">X {{ synrgy.armLeft.wrist.ax | number:'1.2-2' }}</span>
               <span class="ay">Y {{ synrgy.armLeft.wrist.ay | number:'1.2-2' }}</span>
@@ -184,8 +184,8 @@
 
         <ion-card class="sensor-panel panel-right-forearm">
           <ion-card-content>
-            <div class="panel-title">Праве передпліччя</div>
-            <div class="panel-subtitle">Датчик 2</div>
+            <div class="panel-title">Right forearm</div>
+            <div class="panel-subtitle">Sensor 2</div>
             <div class="axis-row">
               <span class="ax">X {{ synrgy.arm.forearm.ax | number:'1.2-2' }}</span>
               <span class="ay">Y {{ synrgy.arm.forearm.ay | number:'1.2-2' }}</span>
@@ -196,8 +196,8 @@
 
         <ion-card class="sensor-panel panel-right-wrist">
           <ion-card-content>
-            <div class="panel-title">Праве зап'ястя</div>
-            <div class="panel-subtitle">Датчик 1</div>
+            <div class="panel-title">Right wrist</div>
+            <div class="panel-subtitle">Sensor 1</div>
             <div class="axis-row">
               <span class="ax">X {{ synrgy.arm.wrist.ax | number:'1.2-2' }}</span>
               <span class="ay">Y {{ synrgy.arm.wrist.ay | number:'1.2-2' }}</span>
@@ -208,11 +208,11 @@
 
         <ion-card class="sensor-panel panel-spine">
           <ion-card-content>
-            <div class="panel-title">Спина</div>
-            <div class="panel-subtitle">Датчик 3</div>
+            <div class="panel-title">Back</div>
+            <div class="panel-subtitle">Sensor 3</div>
             <div class="axis-row">
-              <span class="ax">НАХИЛ {{ synrgy.backTilt.pitch | number:'1.1-1' }}°</span>
-              <span class="az">КРЕН {{ synrgy.backTilt.roll | number:'1.1-1' }}°</span>
+              <span class="ax">PITCH {{ synrgy.backTilt.pitch | number:'1.1-1' }}°</span>
+              <span class="az">ROLL {{ synrgy.backTilt.roll | number:'1.1-1' }}°</span>
             </div>
           </ion-card-content>
         </ion-card>

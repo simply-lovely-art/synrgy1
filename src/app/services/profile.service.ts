@@ -81,11 +81,11 @@ export class ProfileService {
   getHrZones(): { zone: number; min: number; max: number; label: string }[] {
     const max = this.getMaxHr();
     return [
-      { zone: 1, min: 0, max: Math.round(max * 0.5), label: 'Відпочинок' },
-      { zone: 2, min: Math.round(max * 0.5), max: Math.round(max * 0.6), label: 'Легке' },
-      { zone: 3, min: Math.round(max * 0.6), max: Math.round(max * 0.7), label: 'Аеробне' },
-      { zone: 4, min: Math.round(max * 0.7), max: Math.round(max * 0.85), label: 'Анаеробне' },
-      { zone: 5, min: Math.round(max * 0.85), max: max, label: 'Максимум' },
+      { zone: 1, min: 0, max: Math.round(max * 0.5), label: 'Rest' },
+      { zone: 2, min: Math.round(max * 0.5), max: Math.round(max * 0.6), label: 'Easy' },
+      { zone: 3, min: Math.round(max * 0.6), max: Math.round(max * 0.7), label: 'Aerobic' },
+      { zone: 4, min: Math.round(max * 0.7), max: Math.round(max * 0.85), label: 'Anaerobic' },
+      { zone: 5, min: Math.round(max * 0.85), max: max, label: 'Maximum' },
     ];
   }
 }

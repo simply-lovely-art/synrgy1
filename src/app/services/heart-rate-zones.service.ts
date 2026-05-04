@@ -24,11 +24,11 @@ interface ZoneDef {
 }
 
 const ZONE_DEFS: ZoneDef[] = [
-  { name: 'Відновлення',    shortName: 'Z1', minPercent: 0.50, maxPercent: 0.60, color: '#4fc3f7' },
-  { name: 'Аеробна база',   shortName: 'Z2', minPercent: 0.60, maxPercent: 0.70, color: '#66bb6a' },
-  { name: 'Аеробна',        shortName: 'Z3', minPercent: 0.70, maxPercent: 0.80, color: '#ffca28' },
-  { name: 'Анаеробна',      shortName: 'Z4', minPercent: 0.80, maxPercent: 0.90, color: '#ffa726' },
-  { name: 'Максимальна',    shortName: 'Z5', minPercent: 0.90, maxPercent: 1.00, color: '#ef5350' },
+  { name: 'Recovery',       shortName: 'Z1', minPercent: 0.50, maxPercent: 0.60, color: '#4fc3f7' },
+  { name: 'Aerobic base',   shortName: 'Z2', minPercent: 0.60, maxPercent: 0.70, color: '#66bb6a' },
+  { name: 'Aerobic',        shortName: 'Z3', minPercent: 0.70, maxPercent: 0.80, color: '#ffca28' },
+  { name: 'Anaerobic',      shortName: 'Z4', minPercent: 0.80, maxPercent: 0.90, color: '#ffa726' },
+  { name: 'Maximal',        shortName: 'Z5', minPercent: 0.90, maxPercent: 1.00, color: '#ef5350' },
 ];
 
 const DANGER_COLOR = '#b71c1c';
@@ -53,7 +53,7 @@ export class HeartRateZonesService {
     // Понад 100% → НЕБЕЗПЕЧНА ЗОНА
     if (percentage > 1.0) {
       return {
-        name:       'НЕБЕЗПЕЧНА ЗОНА',
+        name:       'DANGER ZONE',
         shortName:  '⚠',
         minBpm:     max + 1,
         maxBpm:     999,
@@ -69,7 +69,7 @@ export class HeartRateZonesService {
     // Нижче Z1 → відновлення/спокій (зона 0)
     if (percentage < ZONE_DEFS[0].minPercent) {
       return {
-        name:       'Спокій',
+        name:       'Rest',
         shortName:  '–',
         minBpm:     0,
         maxBpm:     Math.round(ZONE_DEFS[0].minPercent * max),

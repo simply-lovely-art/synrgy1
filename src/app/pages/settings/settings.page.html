@@ -1,125 +1,125 @@
 <ion-header>
   <ion-toolbar color="dark">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/connect" text="Назад"></ion-back-button>
+      <ion-back-button defaultHref="/connect" text="Back"></ion-back-button>
     </ion-buttons>
-    <ion-title>Налаштування</ion-title>
+    <ion-title>Settings</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
   <section class="block">
-    <h2>Профіль</h2>
+    <h2>Profile</h2>
     <div class="avatar-wrap">
       <ion-icon name="person-circle-outline" class="avatar"></ion-icon>
     </div>
 
     <ion-item lines="full">
-      <ion-label position="stacked">Ім'я</ion-label>
+      <ion-label position="stacked">Name</ion-label>
       <ion-input [(ngModel)]="localName"></ion-input>
     </ion-item>
     <ion-item lines="full">
-      <ion-label position="stacked">Вік</ion-label>
+      <ion-label position="stacked">Age</ion-label>
       <ion-input type="number" [(ngModel)]="localAge" min="1" max="120"></ion-input>
     </ion-item>
 
-    <ion-text color="medium" class="mini-label">Стать</ion-text>
+    <ion-text color="medium" class="mini-label">Sex</ion-text>
     <ion-segment [(ngModel)]="localSex">
-      <ion-segment-button value="male"><ion-label>Чол</ion-label></ion-segment-button>
-      <ion-segment-button value="female"><ion-label>Жін</ion-label></ion-segment-button>
-      <ion-segment-button value="other"><ion-label>Інше</ion-label></ion-segment-button>
+      <ion-segment-button value="male"><ion-label>Male</ion-label></ion-segment-button>
+      <ion-segment-button value="female"><ion-label>Female</ion-label></ion-segment-button>
+      <ion-segment-button value="other"><ion-label>Other</ion-label></ion-segment-button>
     </ion-segment>
 
     <ion-item lines="full">
-      <ion-label position="stacked">Вага</ion-label>
+      <ion-label position="stacked">Weight</ion-label>
       <ion-input type="number" [(ngModel)]="localWeight"></ion-input>
     </ion-item>
     <ion-item lines="full">
-      <ion-label position="stacked">Зріст</ion-label>
+      <ion-label position="stacked">Height</ion-label>
       <ion-input type="number" [(ngModel)]="localHeight"></ion-input>
     </ion-item>
 
-    <ion-text color="medium" class="mini-label">Одиниці</ion-text>
+    <ion-text color="medium" class="mini-label">Units</ion-text>
     <ion-segment [(ngModel)]="localUnits">
-      <ion-segment-button value="metric"><ion-label>Метричні</ion-label></ion-segment-button>
-      <ion-segment-button value="imperial"><ion-label>Імперські</ion-label></ion-segment-button>
+      <ion-segment-button value="metric"><ion-label>Metric</ion-label></ion-segment-button>
+      <ion-segment-button value="imperial"><ion-label>Imperial</ion-label></ion-segment-button>
     </ion-segment>
   </section>
 
   <section class="block">
-    <h2>Фітнес</h2>
+    <h2>Fitness</h2>
     <ion-item lines="full">
-      <ion-label>Рівень підготовки</ion-label>
+      <ion-label>Fitness level</ion-label>
       <ion-select
         interface="popover"
         [(ngModel)]="localFitness">
-        <ion-select-option value="beginner">Початківець</ion-select-option>
-        <ion-select-option value="intermediate">Середній</ion-select-option>
-        <ion-select-option value="advanced">Просунутий</ion-select-option>
+        <ion-select-option value="beginner">Beginner</ion-select-option>
+        <ion-select-option value="intermediate">Intermediate</ion-select-option>
+        <ion-select-option value="advanced">Advanced</ion-select-option>
       </ion-select>
     </ion-item>
 
     <ion-item lines="full">
-      <ion-label>Режим реабілітації</ion-label>
+      <ion-label>Rehab mode</ion-label>
       <ion-toggle [(ngModel)]="localRehab" slot="end"></ion-toggle>
     </ion-item>
 
     <ion-item lines="full" *ngIf="localRehab">
-      <ion-label>Пошкоджена сторона</ion-label>
+      <ion-label>Injured side</ion-label>
       <ion-select
         interface="popover"
         [(ngModel)]="localInjured">
-        <ion-select-option value="none">Немає</ion-select-option>
-        <ion-select-option value="left">Ліва</ion-select-option>
-        <ion-select-option value="right">Права</ion-select-option>
-        <ion-select-option value="both">Обидві</ion-select-option>
+        <ion-select-option value="none">None</ion-select-option>
+        <ion-select-option value="left">Left</ion-select-option>
+        <ion-select-option value="right">Right</ion-select-option>
+        <ion-select-option value="both">Both</ion-select-option>
       </ion-select>
     </ion-item>
 
     <ion-card class="info-card">
       <ion-card-content>
-        <p>Макс. ЧСС: {{ profile.getMaxHr() }} уд/хв (формула Tanaka)</p>
+        <p>Max HR: {{ profile.getMaxHr() }} bpm (Tanaka formula)</p>
         <p>{{ zone3Line() }}</p>
-        <p>ROM ціль: {{ romPercentLine() }} від еталону ({{ fitnessLevelLabel() }})</p>
+        <p>ROM target: {{ romPercentLine() }} of baseline ({{ fitnessLevelLabel() }})</p>
       </ion-card-content>
     </ion-card>
 
     <ion-button expand="block" color="primary" class="save-profile" (click)="saveProfileFields()">
-      Зберегти профіль
+      Save profile
     </ion-button>
   </section>
 
   <section class="block">
-    <h2>Застосунок</h2>
-    <ion-text color="medium" class="mini-label">Тема</ion-text>
+    <h2>App</h2>
+    <ion-text color="medium" class="mini-label">Theme</ion-text>
     <ion-segment [(ngModel)]="themeSeg" (ionChange)="onThemeChange()">
-      <ion-segment-button value="system"><ion-label>Системна</ion-label></ion-segment-button>
-      <ion-segment-button value="light"><ion-label>Світла</ion-label></ion-segment-button>
-      <ion-segment-button value="dark"><ion-label>Темна</ion-label></ion-segment-button>
+      <ion-segment-button value="system"><ion-label>System</ion-label></ion-segment-button>
+      <ion-segment-button value="light"><ion-label>Light</ion-label></ion-segment-button>
+      <ion-segment-button value="dark"><ion-label>Dark</ion-label></ion-segment-button>
     </ion-segment>
 
     <ion-item lines="full">
-      <ion-label>Вібрація при поганому score</ion-label>
+      <ion-label>Vibration on low score</ion-label>
       <ion-toggle [(ngModel)]="vibration" (ionChange)="onVibrationChange()" slot="end"></ion-toggle>
     </ion-item>
     <ion-item lines="full">
-      <ion-label>Голосовий фідбек</ion-label>
+      <ion-label>Voice feedback</ion-label>
       <ion-toggle [(ngModel)]="soundFeedback" (ionChange)="onSoundChange()" slot="end"></ion-toggle>
     </ion-item>
   </section>
 
   <section class="block">
-    <h2>Дані</h2>
+    <h2>Data</h2>
     <ion-item lines="full">
-      <ion-label>Всього сесій</ion-label>
+      <ion-label>Total sessions</ion-label>
       <ion-label slot="end">{{ stats?.totalSessions ?? 0 }}</ion-label>
     </ion-item>
     <ion-item lines="full">
-      <ion-label>Загальний час</ion-label>
+      <ion-label>Total time</ion-label>
       <ion-label slot="end">{{ stats ? formatDuration(stats.totalTimeSec) : '—' }}</ion-label>
     </ion-item>
     <ion-button expand="block" color="danger" fill="outline" (click)="confirmClear()">
-      Очистити всі дані
+      Clear all data
     </ion-button>
   </section>
 </ion-content>

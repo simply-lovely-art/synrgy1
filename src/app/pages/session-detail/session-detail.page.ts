@@ -41,8 +41,8 @@ export class SessionDetailPage implements OnInit, AfterViewInit {
   showDeleteAlert = false;
 
   alertButtons = [
-    { text: 'Скасувати', role: 'cancel' },
-    { text: 'Видалити',  role: 'destructive', handler: () => this.confirmDelete() },
+    { text: 'Cancel', role: 'cancel' },
+    { text: 'Delete', role: 'destructive', handler: () => this.confirmDelete() },
   ];
 
   constructor(
@@ -85,17 +85,17 @@ export class SessionDetailPage implements OnInit, AfterViewInit {
   // ── Helpers ────────────────────────────────────────────────
   formatDate(ts: number): string {
     const d = new Date(ts);
-    return d.toLocaleString('uk-UA', {
+    return d.toLocaleString('en-US', {
       day: '2-digit', month: 'short', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     });
   }
 
   formatDuration(sec: number): string {
-    if (sec < 60) return `${sec} с`;
+    if (sec < 60) return `${sec} s`;
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    return s > 0 ? `${m} хв ${s} с` : `${m} хв`;
+    return s > 0 ? `${m} min ${s} s` : `${m} min`;
   }
 
   scoreColor(score: number): string {
@@ -138,7 +138,7 @@ export class SessionDetailPage implements OnInit, AfterViewInit {
       ctx.fillStyle = '#555';
       ctx.font = '11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Немає даних', w / 2, h / 2);
+      ctx.fillText('No data', w / 2, h / 2);
       return;
     }
 

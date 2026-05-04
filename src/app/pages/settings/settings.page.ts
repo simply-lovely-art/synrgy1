@@ -156,26 +156,26 @@ export class SettingsPage implements OnInit, OnDestroy {
   fitnessLevelLabel(): string {
     switch (this.profile.current?.fitnessLevel) {
       case 'intermediate':
-        return 'середній';
+        return 'intermediate';
       case 'advanced':
-        return 'просунутий';
+        return 'advanced';
       case 'beginner':
       default:
-        return 'початківець';
+        return 'beginner';
     }
   }
 
   zone3Line(): string {
     const z = this.profile.getHrZones()[2];
     if (!z) return '';
-    return `Зона 3 (${z.label}): ${z.min} – ${z.max} уд/хв`;
+    return `Zone 3 (${z.label}): ${z.min} – ${z.max} bpm`;
   }
 
   formatDuration(sec: number): string {
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
-    if (h > 0) return `${h} год ${m} хв`;
-    return `${m} хв`;
+    if (h > 0) return `${h} h ${m} min`;
+    return `${m} min`;
   }
 
   romPercentLine(): string {
@@ -184,12 +184,12 @@ export class SettingsPage implements OnInit, OnDestroy {
 
   async confirmClear(): Promise<void> {
     const alert = await this.alertCtrl.create({
-      header: 'Очистити всі дані?',
-      message: 'Історія сесій буде видалена, профіль скинуто до типових значень.',
+      header: 'Clear all data?',
+      message: 'Session history will be deleted, and the profile will be reset to defaults.',
       buttons: [
-        { text: 'Скасувати', role: 'cancel' },
+        { text: 'Cancel', role: 'cancel' },
         {
-          text: 'Очистити',
+          text: 'Clear',
           role: 'destructive',
           handler: async () => {
             await this.history.clearAll();

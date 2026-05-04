@@ -118,7 +118,7 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
   private getZoneLine(bpm: number): string {
     if (!this.profile.isComplete || bpm <= 0) return '';
     const z = this.pickZone(this.profile.getHrZones(), bpm);
-    return z ? `Зона ${z.zone} · ${z.label}` : 'Максимум';
+    return z ? `Zone ${z.zone} · ${z.label}` : 'Maximum';
   }
 
   private pickZone(

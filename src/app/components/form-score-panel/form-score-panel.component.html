@@ -31,7 +31,7 @@
     <div class="live-angle" [class.in-range]="inRange">
       <span class="la-current">{{ liveAngle }}°</span>
       <span class="la-sep">/</span>
-      <span class="la-target">ціль: {{ targets.romMin }}–{{ targets.romMax }}°</span>
+      <span class="la-target">target: {{ targets.romMin }}–{{ targets.romMax }}°</span>
     </div>
 
     <!-- Per-rep history (last 5) -->
@@ -40,7 +40,7 @@
         class="rep-dot"
         *ngFor="let r of recentReps; trackBy: trackByIdx"
         [style.background]="r.color"
-        [title]="'Повтор ' + r.index + ': Score ' + r.total">
+        [title]="'Rep ' + r.index + ': Score ' + r.total">
         {{ r.total }}
       </div>
     </div>

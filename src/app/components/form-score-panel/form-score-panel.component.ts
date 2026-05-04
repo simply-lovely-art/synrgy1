@@ -28,7 +28,7 @@ export class FormScorePanelComponent implements OnInit, OnDestroy {
   score = 0;
   scoreColor   = '#888';
   scoreLabel   = '—';
-  feedback     = 'Виконуй вправу — оцінка з\'явиться після першого повтору.';
+  feedback     = 'Do the exercise—your score will appear after the first rep.';
   liveAngle    = 0;
   inRange      = false;
   recentReps:  RepDot[] = [];
@@ -102,17 +102,17 @@ export class FormScorePanelComponent implements OnInit, OnDestroy {
   }
 
   private labelFor(score: number): string {
-    if (score < 40)  return 'Потребує роботи';
-    if (score < 70)  return 'Задовільно';
-    if (score < 85)  return 'Добре';
-    return 'Відмінно';
+    if (score < 40)  return 'Needs work';
+    if (score < 70)  return 'Fair';
+    if (score < 85)  return 'Good';
+    return 'Excellent';
   }
 
   private feedbackFor(score: number): string {
-    if (score < 40)  return 'Зменш амплітуду і рухайся плавніше.';
-    if (score < 70)  return 'Старайся досягти повного розгинання.';
-    if (score < 85)  return 'Гарне виконання! Спробуй бути плавнішим.';
-    return 'Відмінна техніка! Продовжуй в тому ж дусі.';
+    if (score < 40)  return 'Reduce the range and move more smoothly.';
+    if (score < 70)  return 'Try to reach full extension.';
+    if (score < 85)  return 'Good execution! Try to be even smoother.';
+    return 'Excellent technique! Keep it up.';
   }
 
   trackByIdx(_i: number, r: RepDot): number { return r.index; }

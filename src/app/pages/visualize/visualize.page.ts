@@ -55,12 +55,12 @@ export class VisualizePage implements OnInit, OnDestroy {
   poseBCaptured = false;
 
   readonly EXERCISES: Record<string, { label: string; reps: number; bottom: number; top: number }> = {
-    bicep_curl:       { label: 'Вправи з гантелями', reps: 10, bottom: 60,  top: 150 },
-    shoulder_press:   { label: 'Жим плечей',        reps: 10, bottom: 80,  top: 160 },
-    lateral_raise:    { label: 'Підняття в сторони',reps: 12, bottom: 20,  top: 120 },
-    front_raise:      { label: 'Підняття вперед',   reps: 12, bottom: 20,  top: 120 },
-    tricep_extension: { label: 'Трицепс',           reps: 10, bottom: 40,  top: 160 },
-    overhead_press:   { label: 'Жим вгору',         reps: 10, bottom: 80,  top: 170 },
+    bicep_curl:       { label: 'Dumbbell bicep curl', reps: 10, bottom: 60,  top: 150 },
+    shoulder_press:   { label: 'Shoulder press',      reps: 10, bottom: 80,  top: 160 },
+    lateral_raise:    { label: 'Lateral raise',       reps: 12, bottom: 20,  top: 120 },
+    front_raise:      { label: 'Front raise',         reps: 12, bottom: 20,  top: 120 },
+    tricep_extension: { label: 'Tricep extension',    reps: 10, bottom: 40,  top: 160 },
+    overhead_press:   { label: 'Overhead press',      reps: 10, bottom: 80,  top: 170 },
   };
 
   selectedExercise = 'bicep_curl';
@@ -75,8 +75,8 @@ export class VisualizePage implements OnInit, OnDestroy {
   readonly CALIB_POSES = [
     {
       id: 1,
-      name: 'N-pose — Нейтраль',
-      instruction: 'Стань прямо. Руки вздовж тіла, долоні до стегон. Нерухомо.',
+      name: 'N-pose — Neutral',
+      instruction: 'Stand straight. Arms along the body, palms facing the thighs. Hold still.',
       icon: 'person-outline',
       checkFn: (s: SynrgyService) =>
         Math.abs(s.arm.forearm.az + 1) < 0.25 &&
@@ -84,40 +84,40 @@ export class VisualizePage implements OnInit, OnDestroy {
     },
     {
       id: 2,
-      name: 'T-pose — фронт',
-      instruction: 'Розведи обидві руки горизонтально в сторони. Лікті прямі, долоні вниз.',
+      name: 'T-pose — Facing screen',
+      instruction: 'Extend both arms horizontally to the sides. Elbows straight, palms down.',
       icon: 'body-outline',
       checkFn: (s: SynrgyService) =>
         s.arm.forearm.ax > 0.7 && s.armLeft.forearm.ax < -0.7,
     },
     {
       id: 3,
-      name: 'T-pose — спиною',
-      instruction: 'Та сама T-поза, але розвернись спиною до екрану.',
+      name: 'T-pose — Back to screen',
+      instruction: 'Same T-pose, but turn your back to the screen.',
       icon: 'body-outline',
       checkFn: (s: SynrgyService) =>
         s.arm.forearm.ax > 0.7 && s.armLeft.forearm.ax < -0.7,
     },
     {
       id: 4,
-      name: 'Руки вперед',
-      instruction: 'Витягни обидві руки прямо вперед горизонтально.',
+      name: 'Arms forward',
+      instruction: 'Extend both arms straight forward horizontally.',
       icon: 'arrow-forward-outline',
       checkFn: (s: SynrgyService) =>
         s.arm.forearm.ay < -0.7 && s.armLeft.forearm.ay < -0.7,
     },
     {
       id: 5,
-      name: 'Руки вгору',
-      instruction: 'Підніми обидві руки вертикально вгору. Лікті прямі.',
+      name: 'Arms up',
+      instruction: 'Raise both arms straight up vertically. Elbows straight.',
       icon: 'arrow-up-outline',
       checkFn: (s: SynrgyService) =>
         s.arm.forearm.az > 0.75 && s.armLeft.forearm.az > 0.75,
     },
     {
       id: 6,
-      name: 'Лікті 90° вперед',
-      instruction: 'Плечі вздовж тіла вниз. Лікті зігнуті 90°, передпліччя горизонтально вперед.',
+      name: 'Elbows 90° (forward)',
+      instruction: 'Keep shoulders down. Bend elbows to 90°, forearms horizontal forward.',
       icon: 'fitness-outline',
       checkFn: (s: SynrgyService) =>
         Math.abs(s.arm.forearm.ay + 1) < 0.25 &&
@@ -125,16 +125,16 @@ export class VisualizePage implements OnInit, OnDestroy {
     },
     {
       id: 7,
-      name: 'Лікті 90° в сторони',
-      instruction: 'Лікті зігнуті 90°, передпліччя горизонтально в сторони (як канделябр).',
+      name: 'Elbows 90° (to the sides)',
+      instruction: 'Elbows bent 90°, forearms horizontal to the sides (like a candelabra).',
       icon: 'fitness-outline',
       checkFn: (s: SynrgyService) =>
         s.arm.forearm.ax > 0.65 && s.armLeft.forearm.ax < -0.65,
     },
     {
       id: 8,
-      name: 'Лікті 90° вниз',
-      instruction: 'Лікті зігнуті 90°, передпліччя дивляться вниз (як при старті віджимання).',
+      name: 'Elbows 90° (down)',
+      instruction: 'Elbows bent 90°, forearms pointing down (like the start of a push-up).',
       icon: 'fitness-outline',
       checkFn: (s: SynrgyService) =>
         s.arm.forearm.az < -0.7 && s.armLeft.forearm.az < -0.7,
@@ -304,7 +304,7 @@ export class VisualizePage implements OnInit, OnDestroy {
 
   private async showCompletionToast() {
     const toast = await this.toastCtrl.create({
-      message: `🎉 Вправу завершено! ${this.repCount} повторів виконано`,
+      message: `🎉 Exercise complete! ${this.repCount} reps completed`,
       duration: 3000,
       color: 'success',
       position: 'top',
@@ -396,7 +396,7 @@ export class VisualizePage implements OnInit, OnDestroy {
     this.isCalibrating = false;
     await this.synrgy.finishAndSaveCalibration();
     const toast = await this.toastCtrl.create({
-      message: '✅ Калібровку завершено та збережено!',
+      message: '✅ Calibration completed and saved!',
       duration: 3000,
       color: 'success',
       position: 'top',

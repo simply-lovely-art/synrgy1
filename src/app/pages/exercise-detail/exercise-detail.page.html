@@ -28,33 +28,33 @@
       [style.--background]="ex.color"
       (click)="startSession()">
       <ion-icon name="play-circle-outline" slot="start"></ion-icon>
-      Виконувати вправу
+      Start exercise
     </ion-button>
   </div>
 
   <!-- ── Heart-rate monitor (live BPM + zones + chart) ────── -->
   <app-heart-rate-monitor></app-heart-rate-monitor>
 
-  <!-- ── Мета ───────────────────────────────────────────────── -->
+  <!-- ── Goal ───────────────────────────────────────────────── -->
   <ion-card class="section-card">
     <ion-card-content>
-      <h2 class="section-title">🎯 Мета вправи</h2>
+      <h2 class="section-title">🎯 Exercise goal</h2>
       <p class="body-text">{{ ex.goal }}</p>
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Вихідне положення ──────────────────────────────────── -->
+  <!-- ── Start position ─────────────────────────────────────── -->
   <ion-card class="section-card">
     <ion-card-content>
-      <h2 class="section-title">🧍 Вихідне положення</h2>
+      <h2 class="section-title">🧍 Start position</h2>
       <p class="body-text">{{ ex.startPosition }}</p>
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Кроки ─────────────────────────────────────────────── -->
+  <!-- ── Steps ─────────────────────────────────────────────── -->
   <ion-card class="section-card">
     <ion-card-content>
-      <h2 class="section-title">📋 Виконання</h2>
+      <h2 class="section-title">📋 How to perform</h2>
       <div class="step" *ngFor="let step of ex.steps; let i = index">
         <span class="step-num" [style.background]="ex.color">{{ i + 1 }}</span>
         <span class="step-text">{{ step }}</span>
@@ -62,18 +62,18 @@
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Суглоби ────────────────────────────────────────────── -->
+  <!-- ── Joints ─────────────────────────────────────────────── -->
   <ion-card class="section-card" *ngIf="ex.joints.length">
     <ion-card-content>
-      <h2 class="section-title">🦴 Суглоби та осі</h2>
+      <h2 class="section-title">🦴 Joints and axes</h2>
       <p class="body-text list-item" *ngFor="let j of ex.joints">• {{ j }}</p>
     </ion-card-content>
   </ion-card>
 
-  <!-- ── ROM параметри ──────────────────────────────────────── -->
+  <!-- ── ROM parameters ─────────────────────────────────────── -->
   <ion-card class="section-card">
     <ion-card-content>
-      <h2 class="section-title">📐 Числові параметри ROM</h2>
+      <h2 class="section-title">📐 ROM numeric parameters</h2>
       <div class="rom-table">
         <div class="rom-row" *ngFor="let r of ex.romParams; let odd = odd" [class.odd]="odd">
           <span class="rom-param">{{ r.param }}</span>
@@ -83,13 +83,13 @@
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Дозування ─────────────────────────────────────────── -->
+  <!-- ── Dosage ─────────────────────────────────────────────── -->
   <ion-card class="section-card">
     <ion-card-content>
-      <h2 class="section-title">💊 Дозування</h2>
+      <h2 class="section-title">💊 Dosage</h2>
       <div class="dosage-table">
         <div class="dosage-header">
-          <span>Профіль</span><span>Повт.</span><span>Підходи</span><span>Темп</span><span>Відпочинок</span>
+          <span>Profile</span><span>Reps</span><span>Sets</span><span>Tempo</span><span>Rest</span>
         </div>
         <div class="dosage-row" *ngFor="let d of ex.dosage; let odd = odd" [class.odd]="odd">
           <span class="profile-name">{{ d.profile }}</span>
@@ -102,26 +102,26 @@
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Вікові особливості ─────────────────────────────────── -->
+  <!-- ── Age notes ──────────────────────────────────────────── -->
   <ion-card class="section-card" *ngIf="ex.ageNotes.length">
     <ion-card-content>
-      <h2 class="section-title">👥 Вікові особливості</h2>
+      <h2 class="section-title">👥 Age notes</h2>
       <p class="body-text list-item" *ngFor="let note of ex.ageNotes">• {{ note }}</p>
     </ion-card-content>
   </ion-card>
 
-  <!-- ── SYNRGY статус ──────────────────────────────────────── -->
+  <!-- ── SYNRGY status ──────────────────────────────────────── -->
   <ion-card class="section-card synrgy-card" [style.borderColor]="ex.color">
     <ion-card-content>
-      <h2 class="section-title">📡 SYNRGY статус</h2>
+      <h2 class="section-title">📡 SYNRGY status</h2>
       <p class="body-text">{{ ex.synrgyNote }}</p>
     </ion-card-content>
   </ion-card>
 
-  <!-- ── Фрази зворотного зв'язку ──────────────────────────── -->
+  <!-- ── Feedback phrases ───────────────────────────────────── -->
   <ion-card class="section-card">
     <ion-card-content>
-      <h2 class="section-title">💬 Фрази зворотного зв'язку</h2>
+      <h2 class="section-title">💬 Feedback phrases</h2>
       <div class="feedback-item" *ngFor="let f of ex.feedback">
         <span class="feedback-icon">›</span>
         <span class="feedback-text">{{ f }}</span>

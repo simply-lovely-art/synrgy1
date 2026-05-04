@@ -4,7 +4,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/connect"></ion-back-button>
     </ion-buttons>
-    <ion-title>Мої тренування</ion-title>
+    <ion-title>Workout history</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -15,19 +15,19 @@
     <ion-card class="stat-card">
       <ion-card-content>
         <span class="num">{{ s.totalSessions }}</span>
-        <span class="lbl">Сесій</span>
+        <span class="lbl">Sessions</span>
       </ion-card-content>
     </ion-card>
     <ion-card class="stat-card">
       <ion-card-content>
         <span class="num">{{ s.totalReps }}</span>
-        <span class="lbl">Повторів</span>
+        <span class="lbl">Reps</span>
       </ion-card-content>
     </ion-card>
     <ion-card class="stat-card">
       <ion-card-content>
         <span class="num accent">{{ s.avgFormScore }}</span>
-        <span class="lbl">Сер. score</span>
+        <span class="lbl">Avg score</span>
       </ion-card-content>
     </ion-card>
     <ion-card class="stat-card">
@@ -36,7 +36,7 @@
           <ion-icon name="flame-outline"></ion-icon>
           {{ s.streakDays }}
         </span>
-        <span class="lbl">Серія днів</span>
+        <span class="lbl">Day streak</span>
       </ion-card-content>
     </ion-card>
   </div>
@@ -44,7 +44,7 @@
   <!-- Progress chart -->
   <ion-card class="chart-card" *ngIf="!loading">
     <ion-card-content>
-      <h3 class="chart-title">Прогрес — останні 14 днів</h3>
+      <h3 class="chart-title">Progress — last 14 days</h3>
       <div class="chart-host">
         <canvas #chartCanvas></canvas>
       </div>
@@ -57,13 +57,13 @@
     [(ngModel)]="filter"
     (ionChange)="setFilter(filter)"
     class="filter-segment">
-    <ion-segment-button value="all"><ion-label>Всі</ion-label></ion-segment-button>
-    <ion-segment-button value="week"><ion-label>Тиждень</ion-label></ion-segment-button>
-    <ion-segment-button value="month"><ion-label>Місяць</ion-label></ion-segment-button>
+    <ion-segment-button value="all"><ion-label>All</ion-label></ion-segment-button>
+    <ion-segment-button value="week"><ion-label>Week</ion-label></ion-segment-button>
+    <ion-segment-button value="month"><ion-label>Month</ion-label></ion-segment-button>
   </ion-segment>
 
   <!-- Loading state -->
-  <p *ngIf="loading" class="loading-msg">Завантаження…</p>
+  <p *ngIf="loading" class="loading-msg">Loading…</p>
 
   <!-- List -->
   <div class="list-wrap" *ngIf="!loading && filtered.length">
@@ -77,17 +77,17 @@
   <!-- Empty state -->
   <div class="empty" *ngIf="!loading && !records.length">
     <div class="empty-icon">💪</div>
-    <h2>Ще немає тренувань</h2>
-    <p>Виконай першу вправу щоб побачити прогрес тут.</p>
+    <h2>No workouts yet</h2>
+    <p>Complete your first exercise to see progress here.</p>
     <ion-button color="primary" (click)="goCatalog()">
       <ion-icon name="list-outline" slot="start"></ion-icon>
-      До каталогу вправ
+      Go to exercise catalog
     </ion-button>
   </div>
 
   <!-- No matches for filter -->
   <div class="empty small" *ngIf="!loading && records.length && !filtered.length">
-    <p>За обраний період сесій немає.</p>
+    <p>No sessions in the selected period.</p>
   </div>
 
 </ion-content>

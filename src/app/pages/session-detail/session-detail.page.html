@@ -4,7 +4,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/history"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ record?.exerciseName || 'Сесія' }}</ion-title>
+    <ion-title>{{ record?.exerciseName || 'Session' }}</ion-title>
     <ion-buttons slot="end" *ngIf="record">
       <ion-button color="danger" (click)="askDelete()">
         <ion-icon name="trash" slot="icon-only"></ion-icon>
@@ -23,21 +23,21 @@
     <ion-card class="sum-card">
       <ion-card-content>
         <span class="num" [style.color]="scoreColor(r.avgFormScore)">{{ r.avgFormScore }}</span>
-        <span class="lbl">Сер. score</span>
+        <span class="lbl">Avg score</span>
       </ion-card-content>
     </ion-card>
 
     <ion-card class="sum-card">
       <ion-card-content>
         <span class="num">{{ r.totalReps }}</span>
-        <span class="lbl">Повторів</span>
+        <span class="lbl">Reps</span>
       </ion-card-content>
     </ion-card>
 
     <ion-card class="sum-card">
       <ion-card-content>
         <span class="num">{{ formatDuration(r.durationSec) }}</span>
-        <span class="lbl">Тривалість</span>
+        <span class="lbl">Duration</span>
       </ion-card-content>
     </ion-card>
 
@@ -47,7 +47,7 @@
           <ion-icon name="heart-outline"></ion-icon>
           {{ r.avgBpm || '--' }}
         </span>
-        <span class="lbl">Сер. пульс</span>
+        <span class="lbl">Avg heart rate</span>
       </ion-card-content>
     </ion-card>
   </div>
@@ -55,7 +55,7 @@
   <!-- Bar chart -->
   <ion-card class="chart-card">
     <ion-card-content>
-      <h3 class="chart-title">Score по повторах</h3>
+      <h3 class="chart-title">Score per rep</h3>
       <div class="bars-host">
         <canvas #barCanvas></canvas>
       </div>
@@ -67,8 +67,8 @@
     <ion-accordion *ngFor="let set of r.sets" [value]="'set-' + set.setIndex">
       <ion-item slot="header" color="dark">
         <ion-label>
-          <span class="set-title">Підхід {{ set.setIndex }}</span>
-          <span class="set-meta">{{ set.reps.length }} повт. — avg {{ set.avgScore }}</span>
+          <span class="set-title">Set {{ set.setIndex }}</span>
+          <span class="set-meta">{{ set.reps.length }} reps — avg {{ set.avgScore }}</span>
         </ion-label>
         <span class="set-score" slot="end" [style.color]="scoreColor(set.avgScore)">
           {{ set.avgScore }}
@@ -82,8 +82,8 @@
               <th>#</th>
               <th>Score</th>
               <th>ROM</th>
-              <th>Плавн.</th>
-              <th>Пік</th>
+              <th>Smooth.</th>
+              <th>Peak</th>
             </tr>
           </thead>
           <tbody>
@@ -106,14 +106,14 @@
 
 <!-- Loading / empty -->
 <ion-content class="sd-content" *ngIf="!record && !loading">
-  <p class="not-found">Сесію не знайдено.</p>
+  <p class="not-found">Session not found.</p>
 </ion-content>
 
 <!-- Delete confirmation -->
 <ion-alert
   [isOpen]="showDeleteAlert"
-  header="Видалити цю сесію?"
-  message="Цю дію не можна скасувати."
+  header="Delete this session?"
+  message="This action cannot be undone."
   [buttons]="alertButtons"
   (didDismiss)="showDeleteAlert = false">
 </ion-alert>

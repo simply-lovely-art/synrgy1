@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar color="dark">
-    <ion-title>Ласкаво просимо</ion-title>
+    <ion-title>Welcome</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -8,50 +8,50 @@
   <!-- Крок 1 -->
   <div *ngIf="step === 1" class="step">
     <div class="hero-logo" aria-hidden="true">SYNRGY</div>
-    <h1>Привіт! Давай налаштуємо твій профіль</h1>
+    <h1>Hi! Let’s set up your profile</h1>
 
     <ion-item lines="full">
-      <ion-label position="stacked">Ім'я або нікнейм *</ion-label>
-      <ion-input [(ngModel)]="name" minlength="2" placeholder="Мінімум 2 символи"></ion-input>
+      <ion-label position="stacked">Name or nickname *</ion-label>
+      <ion-input [(ngModel)]="name" minlength="2" placeholder="At least 2 characters"></ion-input>
     </ion-item>
 
     <ion-item lines="full">
-      <ion-label position="stacked">Вік *</ion-label>
+      <ion-label position="stacked">Age *</ion-label>
       <ion-input type="number" [(ngModel)]="age" min="10" max="100" placeholder="10–100"></ion-input>
     </ion-item>
 
-    <ion-text color="medium" class="field-hint">Стать</ion-text>
+    <ion-text color="medium" class="field-hint">Sex</ion-text>
     <ion-segment [(ngModel)]="sex">
-      <ion-segment-button value="male"><ion-label>Чол</ion-label></ion-segment-button>
-      <ion-segment-button value="female"><ion-label>Жін</ion-label></ion-segment-button>
-      <ion-segment-button value="other"><ion-label>Інше</ion-label></ion-segment-button>
+      <ion-segment-button value="male"><ion-label>Male</ion-label></ion-segment-button>
+      <ion-segment-button value="female"><ion-label>Female</ion-label></ion-segment-button>
+      <ion-segment-button value="other"><ion-label>Other</ion-label></ion-segment-button>
     </ion-segment>
   </div>
 
   <!-- Крок 2 -->
   <div *ngIf="step === 2" class="step">
-    <h2>Тіло</h2>
+    <h2>Body</h2>
 
-    <ion-text color="medium" class="field-hint">Одиниці</ion-text>
+    <ion-text color="medium" class="field-hint">Units</ion-text>
     <ion-segment [(ngModel)]="units">
-      <ion-segment-button value="metric"><ion-label>Метричні</ion-label></ion-segment-button>
-      <ion-segment-button value="imperial"><ion-label>Імперські</ion-label></ion-segment-button>
+      <ion-segment-button value="metric"><ion-label>Metric</ion-label></ion-segment-button>
+      <ion-segment-button value="imperial"><ion-label>Imperial</ion-label></ion-segment-button>
     </ion-segment>
 
     <ion-item lines="full">
-      <ion-label position="stacked">Вага ({{ units === 'metric' ? 'кг' : 'lbs' }})</ion-label>
+      <ion-label position="stacked">Weight ({{ units === 'metric' ? 'kg' : 'lbs' }})</ion-label>
       <ion-input type="number" [(ngModel)]="weight" placeholder="20–300"></ion-input>
     </ion-item>
 
     <ion-item lines="full">
-      <ion-label position="stacked">Зріст ({{ units === 'metric' ? 'см' : 'in' }})</ion-label>
+      <ion-label position="stacked">Height ({{ units === 'metric' ? 'cm' : 'in' }})</ion-label>
       <ion-input type="number" [(ngModel)]="height" placeholder="50–250 / 20–100"></ion-input>
     </ion-item>
   </div>
 
   <!-- Крок 3 -->
   <div *ngIf="step === 3" class="step">
-    <h2>Рівень і ціль</h2>
+    <h2>Level and goal</h2>
 
     <div class="fitness-cards">
       <button
@@ -60,8 +60,8 @@
         [class.selected]="fitnessPick === 'beginner'"
         (click)="selectFitness('beginner')">
         <span class="emoji">🌱</span>
-        <strong>Початківець</strong>
-        <span class="sub">Тільки починаю</span>
+        <strong>Beginner</strong>
+        <span class="sub">Just getting started</span>
       </button>
       <button
         type="button"
@@ -69,8 +69,8 @@
         [class.selected]="fitnessPick === 'intermediate'"
         (click)="selectFitness('intermediate')">
         <span class="emoji">💪</span>
-        <strong>Середній</strong>
-        <span class="sub">6+ місяців досвіду</span>
+        <strong>Intermediate</strong>
+        <span class="sub">6+ months of experience</span>
       </button>
       <button
         type="button"
@@ -78,42 +78,42 @@
         [class.selected]="fitnessPick === 'advanced'"
         (click)="selectFitness('advanced')">
         <span class="emoji">🏆</span>
-        <strong>Просунутий</strong>
-        <span class="sub">2+ роки досвіду</span>
+        <strong>Advanced</strong>
+        <span class="sub">2+ years of experience</span>
       </button>
     </div>
 
     <ion-item lines="none">
-      <ion-label>Режим реабілітації</ion-label>
+      <ion-label>Rehab mode</ion-label>
       <ion-toggle [(ngModel)]="rehabMode" slot="end"></ion-toggle>
     </ion-item>
-    <p class="toggle-hint">Менша амплітуда, повільніший темп</p>
+    <p class="toggle-hint">Smaller range, slower tempo</p>
 
     <ng-container *ngIf="rehabMode">
-      <ion-text color="medium" class="field-hint">Пошкоджена сторона</ion-text>
+      <ion-text color="medium" class="field-hint">Injured side</ion-text>
       <ion-segment [(ngModel)]="injuredSide">
-        <ion-segment-button value="left"><ion-label>Ліва</ion-label></ion-segment-button>
-        <ion-segment-button value="right"><ion-label>Права</ion-label></ion-segment-button>
-        <ion-segment-button value="both"><ion-label>Обидві</ion-label></ion-segment-button>
+        <ion-segment-button value="left"><ion-label>Left</ion-label></ion-segment-button>
+        <ion-segment-button value="right"><ion-label>Right</ion-label></ion-segment-button>
+        <ion-segment-button value="both"><ion-label>Both</ion-label></ion-segment-button>
       </ion-segment>
     </ng-container>
   </div>
 
   <div class="nav-row">
-    <ion-button fill="clear" (click)="back()">Назад</ion-button>
+    <ion-button fill="clear" (click)="back()">Back</ion-button>
     <ion-button
       *ngIf="step < 3"
       color="primary"
       [disabled]="(step === 1 && !step1Ok) || (step === 2 && !step2Ok)"
       (click)="next()">
-      Далі
+      Next
     </ion-button>
     <ion-button
       *ngIf="step === 3"
       color="primary"
       [disabled]="!step3Ok"
       (click)="finish()">
-      Почати тренування
+      Start training
     </ion-button>
   </div>
 </ion-content>

@@ -231,7 +231,7 @@ export class ExerciseSessionPage implements OnInit, OnDestroy, AfterViewInit {
       this.saved = true;
     } catch (e) {
       console.error('Failed to save session:', e);
-      this.saveError = 'Помилка збереження';
+      this.saveError = 'Save failed';
     } finally {
       this.saving = false;
     }

@@ -268,7 +268,7 @@ export class SynrgyService {
     if (this.poseA === null || this.poseB === null) return;
     const diff = Math.abs(this.poseA - this.poseB);
     if (diff < 20) {
-      this.calibrationWarning = 'Різниця між позами занадто мала. Повторіть калібрування.';
+      this.calibrationWarning = 'The difference between poses is too small. Please recalibrate.';
       this.isCalibrated = false;
       return;
     }

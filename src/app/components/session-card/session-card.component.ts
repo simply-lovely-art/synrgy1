@@ -4,8 +4,8 @@ import { CommonModule } from '@angular/common';
 import { IonCard, IonCardContent } from '@ionic/angular/standalone';
 import { SessionRecord } from '../../models/session-record.model';
 
-const WEEKDAYS = ['НД', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
-const MONTHS   = ['січ', 'лют', 'бер', 'квіт', 'трав', 'черв', 'лип', 'серп', 'вер', 'жовт', 'лист', 'груд'];
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MONTHS   = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 @Component({
   selector: 'app-session-card',
@@ -33,8 +33,8 @@ const MONTHS   = ['січ', 'лют', 'бер', 'квіт', 'трав', 'чер�
           </div>
 
           <div class="meta">
-            <span><strong>{{ r.sets.length }}</strong> підх.</span>
-            <span><strong>{{ r.totalReps }}</strong> повт.</span>
+            <span><strong>{{ r.sets.length }}</strong> sets</span>
+            <span><strong>{{ r.totalReps }}</strong> reps</span>
             <span><strong>{{ formatDuration(r.durationSec) }}</strong></span>
           </div>
         </div>
@@ -140,7 +140,7 @@ export class SessionCardComponent {
   formatDuration(sec: number): string {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    return m > 0 ? `${m} хв` : `${s} с`;
+    return m > 0 ? `${m} min` : `${s} s`;
   }
 
   scoreColor(score: number): string {

@@ -3,8 +3,8 @@
   <ion-card-content>
 
     <div class="hr-incomplete" *ngIf="!profileReady">
-      <p>Для зон ЧСС за формулою Tanaka заповни профіль у застосунку.</p>
-      <ion-button routerLink="/settings" size="small" fill="outline">Відкрити налаштування</ion-button>
+      <p>To calculate HR zones using the Tanaka formula, complete your profile in the app.</p>
+      <ion-button routerLink="/settings" size="small" fill="outline">Open settings</ion-button>
     </div>
 
     <div class="hr-monitor" *ngIf="profileReady">
@@ -19,7 +19,7 @@
           <span class="bpm-value" [class.danger-active]="isDanger">
             {{ bpm > 0 ? bpm : '--' }}
           </span>
-          <span class="bpm-label">уд/хв</span>
+          <span class="bpm-label">bpm</span>
         </div>
       </div>
 
@@ -34,8 +34,8 @@
 
       <div class="calibration-panel" [class.calibrated]="synrgy.isCalibrated" [class.expanded]="calibExpanded">
         <div class="calib-toggle" (click)="toggleCalibPanel()">
-          <span *ngIf="!synrgy.isCalibrated" class="badge warning">⚠️ Не відкалібровано</span>
-          <span *ngIf="synrgy.isCalibrated" class="badge success">✅ Відкалібровано</span>
+          <span *ngIf="!synrgy.isCalibrated" class="badge warning">⚠️ Not calibrated</span>
+          <span *ngIf="synrgy.isCalibrated" class="badge success">✅ Calibrated</span>
           <span class="calib-arrow">{{ calibExpanded ? '▲' : '▼' }}</span>
         </div>
         <div class="calib-content">
@@ -45,19 +45,19 @@
 
           <div class="calibration-buttons">
             <button class="btn-calib" (click)="captureA()" [class.done]="poseACaptured">
-              📐 Поза A — Рука пряма (180°)
+              📐 Pose A — Arm straight (180°)
             </button>
             <button class="btn-calib" (click)="captureB()" [class.done]="poseBCaptured">
-              📐 Поза B — Рука під 90°
+              📐 Pose B — Arm at 90°
             </button>
             <button class="btn-reset" (click)="resetCalibration()">
-              🔄 Скинути
+              🔄 Reset
             </button>
           </div>
 
           <div class="calibration-hint" *ngIf="!synrgy.isCalibrated">
-            Спочатку розігніть руку повністю → натисніть A,
-            потім зігніть до 90° → натисніть B
+            First fully extend your arm → tap A,
+            then bend to 90° → tap B
           </div>
         </div>
       </div>

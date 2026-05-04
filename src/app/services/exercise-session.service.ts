@@ -295,15 +295,15 @@ export class ExerciseSessionService {
     const dosage = ex.dosage?.[0];
     let reps   = this.parseFirstInt(dosage?.reps ?? '10', 10);
     let sets   = this.parseFirstInt(dosage?.sets ?? '3',  3);
-    const rest = this.parseRest(dosage?.rest ?? '60 с');
+    const rest = this.parseRest(dosage?.rest ?? '60 s');
 
     // NaN guard: parseInt іноді повертає NaN для рядків на зразок "—"
     if (!reps || isNaN(reps) || reps <= 0) reps = 10;
     if (!sets || isNaN(sets) || sets <= 0) sets = 3;
 
-    // ROM target — пошук першого рядка з "норм" або "цільовий" або просто 1-го
+    // ROM target — find first "norm"/"target" row (or fallback to 1st)
     let romLine = ex.romParams?.find(r =>
-      /норм|ціль|target/i.test(r.param)
+      /norm|target/i.test(r.param)
     )?.value;
     if (!romLine) romLine = ex.romParams?.[0]?.value ?? '40–120°';
     const { min, max } = this.parseRange(romLine);
