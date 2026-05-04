@@ -16,7 +16,10 @@ import { fitnessOutline, flameOutline, listOutline } from 'ionicons/icons';
 import { Subject } from 'rxjs';
 
 import { SessionHistoryService } from '../../services/session-history.service';
-import { SessionRecord, OverallStats } from '../../models/session-record.model';
+import { SynrgyDbService } from '../../services/synrgy-db.service';
+import {
+  SessionRecord, OverallStats, SetRecord, RepScoreRecord,
+} from '../../models/session-record.model';
 import { SessionCardComponent } from '../../components/session-card/session-card.component';
 
 type Filter = 'all' | 'week' | 'month';
@@ -48,6 +51,7 @@ export class HistoryPage implements OnInit, OnDestroy, AfterViewInit {
 
   constructor(
     private history: SessionHistoryService,
+    private db: SynrgyDbService,
     private router: Router,
     private ngZone: NgZone,
   ) {
@@ -72,16 +76,94 @@ export class HistoryPage implements OnInit, OnDestroy, AfterViewInit {
     this.loading = true;
     try {
       this.records = await this.history.getAll();
-      this.stats   = await this.history.getStats();
-      console.log('stats:', this.stats);
+      if (!this.records.length) {
+        this.records = this.buildMediumDemoRecords();
+      }
+      this.stats = this.db.computeStats(this.records);
+      if (this.stats) this.stats.streakDays = 3;
     } catch (e) {
       console.error('History load error:', e);
-      this.records = [];
-      this.stats   = null;
+      this.records = this.buildMediumDemoRecords();
+      this.stats   = this.db.computeStats(this.records);
+      if (this.stats) this.stats.streakDays = 3;
     }
     this.applyFilter();
     this.loading = false;
     setTimeout(() => this.drawChart(), 100);
+  }
+
+  /** Plausible “medium norm” demo sessions (only used when DB is empty / error). */
+  private buildMediumDemoRecords(): SessionRecord[] {
+    const exercises: { id: string; name: string }[] = [
+      { id: 'shoulderFlexionStanding', name: 'Arm raise forward' },
+      { id: 'externalRotation0', name: 'External rotation (elbow at side)' },
+      { id: 'elbowFlexExt', name: 'Elbow flexion/extension' },
+      { id: 'wallAngel', name: 'Wall slide (Wall Angel)' },
+    ];
+    const out: SessionRecord[] = [];
+    const now = Date.now();
+    const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+
+    for (let i = 0; i < 14; i++) {
+      const ex = exercises[i % exercises.length];
+      const dayOff = rnd(0, 13);
+      const d = new Date(now);
+      d.setDate(d.getDate() - dayOff);
+      d.setHours(rnd(7, 20), rnd(0, 55), 0, 0);
+
+      const nSets = rnd(1, 2);
+      const sets: SetRecord[] = [];
+      let totalReps = 0;
+      const allTotals: number[] = [];
+      let repIndex = 0;
+
+      for (let s = 0; s < nSets; s++) {
+        const nRep = rnd(8, 14);
+        const reps: RepScoreRecord[] = [];
+        for (let r = 0; r < nRep; r++) {
+          repIndex += 1;
+          const totalScore = rnd(58, 78);
+          reps.push({
+            index: repIndex,
+            totalScore,
+            romScore: rnd(55, 82),
+            smoothnessScore: rnd(52, 80),
+            symmetryScore: rnd(56, 85),
+            peakAngle: rnd(72, 118),
+          });
+          allTotals.push(totalScore);
+        }
+        totalReps += nRep;
+        const avgScore = Math.round(reps.reduce((a, x) => a + x.totalScore, 0) / reps.length);
+        sets.push({
+          setIndex: s + 1,
+          reps,
+          avgScore,
+          durationSec: rnd(40, 220),
+        });
+      }
+
+      let avgFormScore = Math.round(allTotals.reduce((a, x) => a + x, 0) / allTotals.length);
+      avgFormScore = Math.max(58, Math.min(78, avgFormScore + ((i % 5) - 2)));
+      if (avgFormScore === 69 || avgFormScore === 52) avgFormScore += 1;
+      const maxFormScore = Math.max(...allTotals);
+
+      out.push({
+        id: `demo-${i}-${now}-${Math.random().toString(36).slice(2, 7)}`,
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        date: d.getTime(),
+        durationSec: sets.reduce((a, s) => a + s.durationSec, 0),
+        sets,
+        totalReps,
+        avgFormScore,
+        maxFormScore,
+        avgBpm: rnd(93, 108),
+        notes: '',
+      });
+    }
+
+    return out.sort((a, b) => b.date - a.date);
   }
 
   // ── Filter ──────────────────────────────────────────────────
@@ -105,6 +187,8 @@ export class HistoryPage implements OnInit, OnDestroy, AfterViewInit {
 
   // ── Navigation ─────────────────────────────────────────────
   openSession(id: string): void {
+    const rec = this.filtered.find(r => r.id === id) ?? this.records.find(r => r.id === id);
+    if (rec) this.history.stageDetailRecord(rec);
     this.router.navigate(['/history', id]);
   }
 

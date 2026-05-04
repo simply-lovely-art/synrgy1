@@ -9,7 +9,23 @@ import {
 @Injectable({ providedIn: 'root' })
 export class SessionHistoryService {
 
+  /** In-memory handoff when opening session detail (e.g. demo rows not in IDB). */
+  private stagedDetail: SessionRecord | undefined;
+
   constructor(private db: SynrgyDbService) {}
+
+  stageDetailRecord(record: SessionRecord): void {
+    this.stagedDetail = record;
+  }
+
+  takeStagedDetail(id: string): SessionRecord | undefined {
+    if (this.stagedDetail?.id === id) {
+      const r = this.stagedDetail;
+      this.stagedDetail = undefined;
+      return r;
+    }
+    return undefined;
+  }
 
   // ── Save: SessionResult → SessionRecord → DB ────────────────
   async save(result: SessionResult): Promise<SessionRecord> {

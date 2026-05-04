@@ -1,7 +1,7 @@
 // src/app/components/heart-rate-monitor/heart-rate-monitor.component.ts
 import {
   Component, OnInit, OnDestroy, AfterViewInit,
-  ElementRef, ViewChild, NgZone,
+  ElementRef, ViewChild, NgZone, Input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +37,12 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
 
   @ViewChild('chartCanvas', { static: false }) chartCanvas!: ElementRef<HTMLCanvasElement>;
 
+  /** When >= 93, BPM is synthesized (smooth, never below this). Visualize demo only. */
+  @Input() fixedDemoBpmMin = 0;
+
+  /** Skip “incomplete profile” gate; use with fixedDemoBpmMin on visualize. */
+  @Input() hrDemoMode = false;
+
   profileReady = false;
   bpm = 0;
   zoneLine = '';
@@ -62,9 +68,19 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   ngOnInit(): void {
+    if (this.hrDemoMode) {
+      this.profileReady = true;
+      this.hrZones = this.profile.getHrZones();
+    }
+
     this.profile.profile$
       .pipe(takeUntil(this.destroy$))
       .subscribe(p => {
+        if (this.hrDemoMode) {
+          this.profileReady = true;
+          this.hrZones = this.profile.getHrZones();
+          return;
+        }
         this.profileReady = !!p && p.name.trim().length > 0 && p.age > 0;
         this.hrZones = this.profileReady ? this.profile.getHrZones() : [];
       });
@@ -72,12 +88,17 @@ export class HeartRateMonitorComponent implements OnInit, AfterViewInit, OnDestr
     this.synrgy.packet$
       .pipe(takeUntil(this.destroy$))
       .subscribe(pkt => {
+        if (this.fixedDemoBpmMin >= 93) return;
         if (pkt) this.bpm = pkt.health.bpm || 0;
       });
 
     interval(500)
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
+        if (this.fixedDemoBpmMin >= 93) {
+          const wave = 96 + 5 * Math.sin(Date.now() / 2800);
+          this.bpm = Math.max(this.fixedDemoBpmMin, Math.round(wave));
+        }
         this.zoneLine = this.getZoneLine(this.bpm);
         this.isDanger = this.profileReady && this.bpm > this.profile.getMaxHr();
         this.bpmBuffer.push(this.bpm || 0);

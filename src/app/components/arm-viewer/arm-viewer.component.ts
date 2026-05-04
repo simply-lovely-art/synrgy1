@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SynrgyService } from '../../services/synrgy.service';
 import { BleService } from '../../services/ble.service';
 
@@ -27,6 +27,12 @@ import { BleService } from '../../services/ble.service';
 export class ArmViewerComponent implements AfterViewInit, OnDestroy {
 
   @Input() height: number = 320;
+
+  /**
+   * Forward dumbbell-curl pose: shoulders fixed ahead, elbows animated by sine
+   * (170° straight → 90° curled → 170°, period 3s). Dumbbells only in this mode.
+   */
+  @Input() demoForwardBicepCurl = false;
 
   @ViewChild('canvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
@@ -250,6 +256,26 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
     addShadow(this.shoulderL);
     addShadow(this.hipR);
     addShadow(this.hipL);
+
+    if (this.demoForwardBicepCurl) {
+      const addDumbbell = (wristMarker: THREE.Mesh) => {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x2a2a30, metalness: 0.45, roughness: 0.42,
+        });
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.14), mat);
+        handle.rotation.z = Math.PI / 2;
+        const bellGeo = new THREE.SphereGeometry(0.052, 14, 14);
+        const b1 = new THREE.Mesh(bellGeo, mat);
+        b1.position.set(0.085, 0, 0);
+        const b2 = new THREE.Mesh(bellGeo, mat);
+        b2.position.set(-0.085, 0, 0);
+        g.add(handle, b1, b2);
+        wristMarker.add(g);
+      };
+      addDumbbell(this.wristMarkerR);
+      addDumbbell(this.wristMarkerL);
+    }
   }
 
   // ── Render loop ────────────────────────────────────────────
@@ -262,29 +288,51 @@ export class ArmViewerComponent implements AfterViewInit, OnDestroy {
 
       if (this.controls) this.controls.update();
 
-      // Left arm
-      if (this.shoulderL && this.elbowL) {
-        const qUp = toQ(this.synrgy.getCalibrated(this.ble.arm.wrist,   this.synrgy.calibOffsetArm));
-        const qEl = toQ(this.synrgy.getCalibrated(this.ble.arm.forearm, this.synrgy.calibOffsetArm));
-        this.shoulderL.quaternion.slerp(qUp, 0.2);
-        this.elbowL.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
-      }
-      // Right arm
-      if (this.shoulderR && this.elbowR) {
-        const qUp = toQ(this.synrgy.getCalibrated(this.ble.armBack.wrist,   this.synrgy.calibOffsetBack));
-        const qEl = toQ(this.synrgy.getCalibrated(this.ble.armBack.forearm, this.synrgy.calibOffsetBack));
-        this.shoulderR.quaternion.slerp(qUp, 0.2);
-        this.elbowR.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
-      }
+      if (this.demoForwardBicepCurl && this.shoulderR && this.shoulderL && this.elbowR && this.elbowL) {
+        // Keep period / phase in sync with VisualizePage demo curl HUD.
+        const periodSec = 3;
+        const phaseRight = 0.45;
+        const t = performance.now() / 1000;
+        const w = (2 * Math.PI) / periodSec;
+        const leftAnatomical = 130 + 40 * Math.cos(w * t);
+        const rightAnatomical = 130 + 40 * Math.cos(w * t + phaseRight);
+        const flexL = THREE.MathUtils.degToRad(170 - leftAnatomical);
+        const flexR = THREE.MathUtils.degToRad(170 - rightAnatomical);
 
-      // Spine/Torso rotation
-      if (this.torso && this.synrgy.backTilt) {
-        const pitchRad = THREE.MathUtils.degToRad(this.synrgy.backTilt.pitch);
-        const rollRad  = THREE.MathUtils.degToRad(this.synrgy.backTilt.roll);
-        
-        // The previous code applied rotation directly to torso, we do the same
-        this.torso.rotation.x = pitchRad;
-        this.torso.rotation.z = rollRad;
+        this.shoulderR.rotation.set(-Math.PI / 2, 0, 0);
+        this.shoulderL.rotation.set(-Math.PI / 2, 0, 0);
+        // Right arm: +local X flexed “down”; left stays −local X so both forearms curl toward the shoulders.
+        this.elbowR.rotation.set(-flexR, 0, 0);
+        this.elbowL.rotation.set(-flexL, 0, 0);
+
+        if (this.torso) {
+          this.torso.rotation.x = 0;
+          this.torso.rotation.z = 0;
+        }
+      } else {
+        // Left arm
+        if (this.shoulderL && this.elbowL) {
+          const qUp = toQ(this.synrgy.getCalibrated(this.ble.arm.wrist,   this.synrgy.calibOffsetArm));
+          const qEl = toQ(this.synrgy.getCalibrated(this.ble.arm.forearm, this.synrgy.calibOffsetArm));
+          this.shoulderL.quaternion.slerp(qUp, 0.2);
+          this.elbowL.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
+        }
+        // Right arm
+        if (this.shoulderR && this.elbowR) {
+          const qUp = toQ(this.synrgy.getCalibrated(this.ble.armBack.wrist,   this.synrgy.calibOffsetBack));
+          const qEl = toQ(this.synrgy.getCalibrated(this.ble.armBack.forearm, this.synrgy.calibOffsetBack));
+          this.shoulderR.quaternion.slerp(qUp, 0.2);
+          this.elbowR.quaternion.slerp(qUp.clone().invert().multiply(qEl), 0.2);
+        }
+
+        // Spine/Torso rotation
+        if (this.torso && this.synrgy.backTilt) {
+          const pitchRad = THREE.MathUtils.degToRad(this.synrgy.backTilt.pitch);
+          const rollRad  = THREE.MathUtils.degToRad(this.synrgy.backTilt.roll);
+
+          this.torso.rotation.x = pitchRad;
+          this.torso.rotation.z = rollRad;
+        }
       }
 
       this.renderer.render(this.scene, this.camera);

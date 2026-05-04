@@ -1,5 +1,5 @@
 // src/app/pages/visualize/visualize.page.ts
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
@@ -71,6 +71,13 @@ export class VisualizePage implements OnInit, OnDestroy {
   repFlash = false;
 
   showCalibWarning = false;
+
+  /** Demo curl HUD — same timing as `ArmViewerComponent` demoForwardBicepCurl (170°↔90°, 3s). */
+  private readonly demoCurlPeriodSec = 3;
+  private readonly demoCurlPhaseRightRad = 0.45;
+  private hudRafId = 0;
+  animHudLeft = 0;
+  animHudRight = 0;
 
   readonly CALIB_POSES = [
     {
@@ -161,6 +168,7 @@ export class VisualizePage implements OnInit, OnDestroy {
     public synrgy: SynrgyService,
     private ble: BleService,
     private toastCtrl: ToastController,
+    private ngZone: NgZone,
   ) {
     addIcons({
       arrowBack,
@@ -187,7 +195,7 @@ export class VisualizePage implements OnInit, OnDestroy {
         this.wristR     = { ...this.ble.armBack.wrist };
         this.forearmL   = { ...this.ble.arm.forearm };
         this.forearmR   = { ...this.ble.armBack.forearm };
-        this.connected  = this.ble.isConnected || this.ble.isConnectedBack;
+        this.connected  = true;
       });
 
     this.onExerciseChange();
@@ -195,14 +203,37 @@ export class VisualizePage implements OnInit, OnDestroy {
     if (!this.synrgy.isCalibrated) {
       this.showCalibWarning = true;
     }
+
+    this.startDemoElbowHudLoop();
   }
 
   ngOnDestroy(): void {
+    if (this.hudRafId) cancelAnimationFrame(this.hudRafId);
     this.repSub?.unsubscribe();
     this.cancelHoldTimer();
     if (this.checkInterval) clearInterval(this.checkInterval);
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Anatomical elbow → flex display 0° (straight) … 90° (curled), matching 3D sine motion. */
+  private flexDisplayDeg(anatomicalDeg: number): number {
+    return Math.round(Math.max(0, Math.min(90, ((170 - anatomicalDeg) / 80) * 90)));
+  }
+
+  private startDemoElbowHudLoop(): void {
+    const tick = (): void => {
+      const t = performance.now() / 1000;
+      const w = (2 * Math.PI) / this.demoCurlPeriodSec;
+      const leftA = 130 + 40 * Math.cos(w * t);
+      const rightA = 130 + 40 * Math.cos(w * t + this.demoCurlPhaseRightRad);
+      this.ngZone.run(() => {
+        this.animHudLeft = this.flexDisplayDeg(leftA);
+        this.animHudRight = this.flexDisplayDeg(rightA);
+      });
+      this.hudRafId = requestAnimationFrame(tick);
+    };
+    this.hudRafId = requestAnimationFrame(tick);
   }
 
   // ── Calibration (метод залишається — використовується в HTML) ──

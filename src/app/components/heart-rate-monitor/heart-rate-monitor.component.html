@@ -2,7 +2,7 @@
 <ion-card class="hr-card">
   <ion-card-content>
 
-    <div class="hr-incomplete" *ngIf="!profileReady">
+    <div class="hr-incomplete" *ngIf="!profileReady && !hrDemoMode">
       <p>To calculate HR zones using the Tanaka formula, complete your profile in the app.</p>
       <ion-button routerLink="/settings" size="small" fill="outline">Open settings</ion-button>
     </div>

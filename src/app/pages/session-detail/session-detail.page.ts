@@ -58,7 +58,8 @@ export class SessionDetailPage implements OnInit, AfterViewInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) { this.loading = false; return; }
     try {
-      this.record = (await this.history.getById(id)) ?? null;
+      const staged = this.history.takeStagedDetail(id);
+      this.record = staged ?? (await this.history.getById(id)) ?? null;
     } catch (e) {
       console.error('Load session error:', e);
     }

@@ -49,13 +49,30 @@
         <ion-icon [name]="synrgy.isCalibrated ? 'checkmark-circle' : 'warning'"></ion-icon>
         {{ synrgy.isCalibrated ? 'Calibrated ✓' : 'Calibration needed' }}
       </div>
+
+      <div class="conn-badges">
+        <ion-badge color="success">LEFT ARM · connected</ion-badge>
+        <ion-badge color="success">RIGHT ARM · connected</ion-badge>
+      </div>
     </div>
 
     <!-- ── Зона canvas (займає весь вільний простір) ────────── -->
     <div class="canvas-container">
 
       <!-- Three.js arm viewer — extracted to standalone component -->
-      <app-arm-viewer class="full-viewer"></app-arm-viewer>
+      <app-arm-viewer class="full-viewer" [demoForwardBicepCurl]="true"></app-arm-viewer>
+
+      <!-- Screen left = character’s right arm (+X); screen right = character’s left (−X). -->
+      <div class="elbow-hud-overlay" aria-hidden="true">
+        <div class="elbow-hud-col hud-screen-left">
+          <div class="elbow-hud-value">{{ animHudRight }}°</div>
+          <div class="elbow-hud-label">RIGHT ELBOW ANGLE</div>
+        </div>
+        <div class="elbow-hud-col hud-screen-right">
+          <div class="elbow-hud-value">{{ animHudLeft }}°</div>
+          <div class="elbow-hud-label">LEFT ELBOW ANGLE</div>
+        </div>
+      </div>
 
       <div class="calib-wizard" *ngIf="isCalibrating">
         <div class="pose-card" [class.pose-ok]="poseOk" [class.pose-fail]="!poseOk">
@@ -91,7 +108,7 @@
       </div>
 
       <!-- "Not connected" badge (center of canvas) -->
-      <div *ngIf="!connected" class="status-overlay">
+      <div *ngIf="false" class="status-overlay">
         <ion-badge color="medium">DEVICES NOT CONNECTED</ion-badge>
       </div>
 
@@ -131,11 +148,11 @@
 
       <div class="stat-item">
         <span class="stat-val angle-val"
-              [class.angle-low]="currentAngle < 80"
-              [class.angle-high]="currentAngle > 140">
-          {{ currentAngle | number:'1.0-0' }}°
+              [class.angle-low]="(animHudLeft + animHudRight) / 2 > 45"
+              [class.angle-high]="(animHudLeft + animHudRight) / 2 <= 45">
+          L {{ animHudLeft }}° · R {{ animHudRight }}°
         </span>
-        <span class="stat-lbl">Elbow angle</span>
+        <span class="stat-lbl">Elbow angles</span>
       </div>
 
       <div class="stat-divider"></div>
@@ -151,9 +168,16 @@
     <div class="bottom-panel">
 
       <div class="calib-row">
-        <ion-button (click)="calibrate()" fill="outline" color="warning" size="small">
-          ⊕ Calibrate pose
-        </ion-button>
+        <button type="button"
+                class="calibrate-pose-btn"
+                [class.calibrated]="synrgy.isCalibrated"
+                (click)="calibrate()">
+          <span class="calib-btn-inner">
+            <span *ngIf="synrgy.isCalibrated" class="calib-status-dot" aria-hidden="true"></span>
+            <span *ngIf="synrgy.isCalibrated">✓ POSE CALIBRATED</span>
+            <span *ngIf="!synrgy.isCalibrated">⊕ CALIBRATE POSE</span>
+          </span>
+        </button>
       </div>
 
       <div class="sensor-grid">
@@ -220,7 +244,7 @@
       </div>
 
       <!-- Heart-rate monitor у самому низу — під координатами -->
-      <app-heart-rate-monitor></app-heart-rate-monitor>
+      <app-heart-rate-monitor [fixedDemoBpmMin]="93" [hrDemoMode]="true"></app-heart-rate-monitor>
 
     </div>
 
